@@ -33,9 +33,10 @@ UninstallDisplayName=Highwater
 Compression=lzma2/max
 SolidCompression=yes
 ChangesEnvironment=yes
-; Highwater is asked to quit below. This closes what's left, such as a running "tide mcp".
-CloseApplications=force
-RestartApplications=no
+; Highwater is asked to quit below, and a program still running is moved aside rather than
+; closed, so an agent's "tide mcp" keeps going. Windows' own way of closing programs would also
+; close the terminal a running tide is in.
+CloseApplications=no
 
 [Tasks]
 Name: path; Description: "Let me use the tide command in any terminal"
@@ -46,6 +47,13 @@ Source: "{#BinDir}\highwater.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#BinDir}\tide.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 Source: "assets\fonts\LICENSES.md"; DestDir: "{app}"; DestName: "FONT-LICENSES.md"; Flags: ignoreversion
+
+[InstallDelete]
+; Moved aside by an earlier update, and no longer running.
+Type: files; Name: "{app}\*.old"
+
+[UninstallDelete]
+Type: files; Name: "{app}\*.old"
 
 [Icons]
 Name: "{autoprograms}\Highwater"; Filename: "{app}\highwater.exe"
@@ -101,14 +109,36 @@ begin
   if New <> Old then RegWriteExpandStringValue(HKCU, EnvKey, 'Path', New);
 end;
 
-{ Asks a running Highwater to save and quit, wherever it was started from. }
+{ A program that's still running can't be replaced, but it can be renamed. The new one goes in
+  its place, and the old file is deleted by the next update. }
+function MoveAside(Name: String): String;
+var
+  Path, Old: String;
+  I: Integer;
+begin
+  Result := '';
+  Path := ExpandConstant('{app}\') + Name;
+  if not FileExists(Path) then Exit;
+  Old := Path + '.old';
+  I := 1;
+  while FileExists(Old) and not DeleteFile(Old) do
+  begin
+    Old := Path + '.' + IntToStr(I) + '.old';
+    I := I + 1;
+  end;
+  if not RenameFile(Path, Old) then
+    Result := Name + ' is in use and can''t be replaced. Close it, then try again.';
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   Code: Integer;
 begin
-  Result := '';
+  { Asks a running Highwater to save and quit, wherever it was started from. }
   ExtractTemporaryFile('highwater.exe');
   Exec(ExpandConstant('{tmp}\highwater.exe'), '--quit', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  Result := MoveAside('highwater.exe');
+  if Result = '' then Result := MoveAside('tide.exe');
 end;
 
 procedure CurStepChanged(Step: TSetupStep);

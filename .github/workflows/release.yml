@@ -85,7 +85,7 @@ jobs:
         run: bash scripts/windows-installer.sh target/release dist
       - name: Install, update and uninstall
         if: runner.os == 'Windows'
-        timeout-minutes: 8
+        timeout-minutes: 5
         run: bash scripts/test-windows-installer.sh dist/*-setup.exe
       - uses: actions/upload-artifact@v7.0.2
         with:
