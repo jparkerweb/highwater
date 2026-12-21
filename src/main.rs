@@ -4,6 +4,10 @@ use eframe::egui::{self, ViewportBuilder};
 use highwater::ui::{App, Start, Tab};
 
 fn main() -> eframe::Result {
+    if std::env::args().nth(1).as_deref() == Some("--quit") {
+        highwater::quit::ask();
+        return Ok(());
+    }
     let mut start = Start::default();
     let mut size = [1120.0, 850.0];
     let mut args = std::env::args().skip(1);

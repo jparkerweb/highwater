@@ -47,8 +47,12 @@ telemetry, no Electron.
 
 ## Install
 
-Download the file for your system from the [latest release](https://github.com/jparkerweb/highwater/releases/latest),
-unpack it, and run `highwater`. There's no installer. Or build it:
+From the [latest release](https://github.com/jparkerweb/highwater/releases/latest):
+
+- **Windows:** run the file ending in `-setup.exe`. It installs for you alone, with no administrator password, and can make `tide` work in any terminal. There's a zip too, if you'd rather not install.
+- **macOS and Linux:** unpack the file for your system and run `highwater`.
+
+The programs aren't code-signed yet, so your system may warn you the first time. Or build it:
 
 ```sh
 cargo build --release
@@ -66,8 +70,9 @@ Highwater finds your tools by itself. Extra accounts in folders such as `~/.clau
 `~/.codex-personal` are picked up too, and you can add any other folder in Settings.
 
 **Updating.** Once a day the app asks GitHub whether a newer version is out, and shows a button at the top
-of the window that opens its page. It doesn't replace itself: quit Highwater from its tray menu, then put the
-new `highwater` and `tide` over the old ones. Settings and history are kept in another folder, so they stay.
+of the window that opens its page. On Windows, run the new installer: it closes Highwater and replaces it.
+Otherwise quit Highwater from its tray menu, then put the new `highwater` and `tide` over the old ones. Settings
+and history are kept in another folder, so they stay.
 
 ## The `tide` command
 

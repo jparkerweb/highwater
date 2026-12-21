@@ -119,7 +119,7 @@ pub fn tip(s: &Snapshot, at: i64) -> String {
     out
 }
 
-fn push(asks: &Asks, ctx: &egui::Context, a: Ask) {
+pub fn push(asks: &Asks, ctx: &egui::Context, a: Ask) {
     asks.lock().unwrap().push(a);
     ctx.request_repaint();
 }

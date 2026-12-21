@@ -16,6 +16,7 @@ The first release.
 - **Monitors, tray icon and alerts**: small windows that stay on top and join together, and one alert if you're on course to run out early.
 - **The terminal companion, `tide`**: the same numbers as text, JSON, a status line, a blocking `wait`, or a read-only MCP server.
 - **New versions**: once a day the app asks GitHub whether a newer version is out, and shows a button that opens its page. There's a switch for it in Settings.
+- **A Windows installer**: it installs for you alone, with no administrator password, and can make `tide` work in any terminal. A newer one closes Highwater, replaces it, and keeps your settings and history.
 - **Themes**: five built in, and your own as TOML files that reload while the app runs.
 
 ### Good to know

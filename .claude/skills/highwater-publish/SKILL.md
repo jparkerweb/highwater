@@ -113,7 +113,7 @@ background, since the builds take a while.
 gh release view vX.Y.Z --repo jparkerweb/highwater --json url,isDraft,assets -q '.url, .isDraft, (.assets[].name)'
 ```
 
-Expect `false` and six files: `windows-x64.zip`, `macos-arm64.tar.gz`, `macos-x64.tar.gz` and
+Expect `false` and seven files: `windows-x64-setup.exe`, `windows-x64.zip`, `macos-arm64.tar.gz`, `macos-x64.tar.gz` and
 `linux-x64.tar.gz`, each starting `highwater-vX.Y.Z-`, plus `SHA256SUMS.txt`
 and `version.json` (what the app reads to learn about new versions, so it must be there). Give the user the link.
 

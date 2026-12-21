@@ -129,6 +129,10 @@ impl App {
         let ctx = cc.egui_ctx.clone();
         let shared = worker::start(cfg.clone(), move || ctx.request_repaint());
         let asks: tray::Asks = Arc::default();
+        if start.screenshot.is_none() {
+            let (asks, ctx) = (asks.clone(), cc.egui_ctx.clone());
+            crate::quit::listen(move || tray::push(&asks, &ctx, tray::Ask::Quit));
+        }
         let tray = (cfg.tray && start.screenshot.is_none()).then(|| tray::Tray::new(&cc.egui_ctx, asks.clone())).flatten();
         let th = shelf.get(&cfg.day_theme);
         Self {
@@ -486,6 +490,7 @@ impl eframe::App for App {
 
     fn on_exit(&mut self) {
         self.shared.quit();
+        crate::quit::done();
     }
 
     fn clear_color(&self, _v: &egui::Visuals) -> [f32; 4] {

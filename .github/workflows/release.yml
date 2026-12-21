@@ -80,6 +80,13 @@ jobs:
           else
             tar -czf "../dist/$name.tar.gz" "$name"
           fi
+      - name: Build the installer
+        if: runner.os == 'Windows'
+        run: bash scripts/windows-installer.sh target/release dist
+      - name: Install, update and uninstall
+        if: runner.os == 'Windows'
+        timeout-minutes: 8
+        run: bash scripts/test-windows-installer.sh dist/*-setup.exe
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: ${{ matrix.label }}
@@ -107,7 +114,7 @@ jobs:
       - name: Check every file is here and write the checksums
         run: |
           cd dist
-          for file in windows-x64.zip macos-arm64.tar.gz macos-x64.tar.gz linux-x64.tar.gz; do
+          for file in windows-x64-setup.exe windows-x64.zip macos-arm64.tar.gz macos-x64.tar.gz linux-x64.tar.gz; do
             test -f "highwater-$TAG-$file" || { echo "::error::missing highwater-$TAG-$file"; exit 1; }
           done
           sha256sum highwater-* > SHA256SUMS.txt

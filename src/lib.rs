@@ -2,6 +2,7 @@ pub mod alerts;
 pub mod cli;
 pub mod model;
 pub mod prices;
+pub mod quit;
 pub mod sample;
 pub mod sources;
 pub mod store;
