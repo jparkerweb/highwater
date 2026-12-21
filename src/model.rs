@@ -459,6 +459,8 @@ pub struct Snapshot {
     pub reading: bool,
     pub sample: bool,
     pub notices: Vec<Notice>,
+    /// A newer version of Highwater, when one is out.
+    pub newer: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]

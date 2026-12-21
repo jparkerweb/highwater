@@ -510,6 +510,8 @@ fn readings(ui: &mut Ui, app: &mut App, s: &Snapshot) {
     }
     ui.add_space(6.0);
     changed |= switch(ui, &th, &mut app.cfg.check_outages, "Watch for outages", "Loads the public status pages of Claude and OpenAI. Nothing about you is sent.");
+    let about = format!("Asks GitHub once a day and tells you at the top of the window. You have version {}. Nothing about you is sent.", sources::updates::CURRENT);
+    changed |= switch(ui, &th, &mut app.cfg.check_updates, "Look for new versions", &about);
     changed |= switch(ui, &th, &mut app.cfg.sample, "Show sample data", "Made-up accounts and activity, for looking around.");
     if button(ui, &th, "Read again now", false).clicked() {
         app.shared.send(Cmd::Refresh);
@@ -637,7 +639,7 @@ fn privacy(ui: &mut Ui, app: &mut App) {
         "Never sends a prompt, uses a reset credit, or changes a sign-in.",
         "No analytics. Your numbers, folder names and account names stay on this computer.",
         "From the tools' records it keeps only times, token counts, folder names and model names, never what was said.",
-        "The only thing Highwater loads itself is the public status page of Claude and OpenAI, and you can turn that off.",
+        "Highwater itself loads two things: the public status pages of Claude and OpenAI, and a small file on GitHub that names the latest version. You can turn off either.",
     ] {
         ui.horizontal_top(|ui| {
             swatch(ui, *k.steady);

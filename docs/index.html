@@ -31,7 +31,7 @@
         <a href="#terminal">Terminal</a>
         <a href="#privacy">Privacy</a>
       </nav>
-      <a class="button small" href="#get">Get Highwater</a>
+      <a class="button small" data-repo="/releases/latest" href="https://github.com/jparkerweb/highwater/releases/latest">Get Highwater</a>
     </div>
   </header>
 
@@ -42,8 +42,8 @@
           <h1>How much AI do you have left?</h1>
           <p class="lead">Highwater reads your Claude, OpenAI, Gemini and Devin allowances from the tools you already use, and tells you whether they'll last until they renew.</p>
           <p class="actions">
-            <a class="button" href="#get">Get Highwater</a>
-            <a class="button quiet" data-repo href="#get">See the code</a>
+            <a class="button" data-repo="/releases/latest" href="https://github.com/jparkerweb/highwater/releases/latest">Get Highwater</a>
+            <a class="button quiet" data-repo href="https://github.com/jparkerweb/highwater">See the code</a>
           </p>
           <p class="small">Free and open source, for Windows, macOS and Linux.</p>
         </div>
@@ -185,7 +185,7 @@ Clear to go.</code></pre>
         <li><b>No new account, no key.</b> It uses the sign-ins your tools already have.</li>
         <li><b>Checking is free.</b> It never sends a prompt or spends a reset credit.</li>
         <li><b>No analytics.</b> From the tools' records it keeps times, token counts, folder names and model names, never what was said.</li>
-        <li><b>One thing goes online:</b> it loads the public status pages of Claude and OpenAI to spot outages. You can turn that off.</li>
+        <li><b>Two things go online:</b> it loads the public status pages of Claude and OpenAI to spot outages, and asks GitHub whether a new version is out. You can turn off either.</li>
       </ul>
     </section>
 
@@ -196,7 +196,7 @@ Clear to go.</code></pre>
           <div>
             <h3>Download</h3>
             <p>Ready-made versions are on the project's releases page on GitHub. Keep both programs, <code>highwater</code> and <code>tide</code>, in the same folder.</p>
-            <p><a class="button" data-repo="/releases" href="#get">Open releases</a></p>
+            <p><a class="button" data-repo="/releases/latest" href="https://github.com/jparkerweb/highwater/releases/latest">Open releases</a></p>
           </div>
           <div>
             <h3>Or build it</h3>
@@ -215,6 +215,7 @@ Clear to go.</code></pre>
   </main>
 
   <footer class="wrap">
+    <p><a data-repo href="https://github.com/jparkerweb/highwater">Highwater on GitHub</a></p>
     <p>Highwater is open source under the <a data-repo="/blob/HEAD/LICENSE" href="https://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a>. Its typefaces are under the <a href="fonts/LICENSES.txt">SIL Open Font License</a>.</p>
     <p>An independent app, not made by or connected to Anthropic, OpenAI, Google or Cognition. Their names belong to them.</p>
   </footer>

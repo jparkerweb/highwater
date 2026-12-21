@@ -8,6 +8,7 @@ pub mod gemini;
 pub mod logs;
 pub mod outages;
 pub mod phrases;
+pub mod updates;
 
 use crate::model::*;
 use std::io::{BufRead, BufReader, Write};

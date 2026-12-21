@@ -4,7 +4,7 @@
 
   // Links to the project work themselves out on GitHub Pages (name.github.io/project).
   // On a domain of your own, write the address here, such as 'https://github.com/name/project'.
-  const PROJECT = '';
+  const PROJECT = 'https://github.com/jparkerweb/highwater';
 
   const $ = (s) => document.querySelector(s);
   const root = document.documentElement;

@@ -66,6 +66,7 @@ struct Worker {
     sent: alerts::Sent,
     scanning: bool,
     reading: bool,
+    newer: Option<String>,
 }
 
 type Reply = (Vec<(String, Result<Reading, String>)>, HashMap<Provider, Option<String>>);
@@ -84,6 +85,7 @@ impl Worker {
             sent: store::load("alerts.json").unwrap_or_default(),
             scanning: true,
             reading: true,
+            newer: None,
         }
     }
 
@@ -111,6 +113,7 @@ impl Worker {
                 reading: self.reading,
                 sample: false,
                 notices: self.sent.log.clone(),
+                newer: self.newer.clone().filter(|_| self.cfg.check_updates),
             }
         };
         *self.snap.lock().unwrap() = Arc::new(snap);
@@ -121,6 +124,8 @@ impl Worker {
         self.publish();
         let (tell, hear) = channel::<Reply>();
         let mut read_busy = false;
+        let (tell_newer, hear_newer) = channel();
+        let mut next_update = Instant::now();
         let mut next_read = Instant::now();
         let mut next_scan = Instant::now();
         let mut next_save = Instant::now() + Duration::from_secs(120);
@@ -133,6 +138,11 @@ impl Worker {
                     self.reading = true;
                     self.ask(tell.clone());
                     next_read = t + Duration::from_secs(self.cfg.poll_minutes.max(1) as u64 * 60);
+                }
+                if self.cfg.check_updates && t >= next_update {
+                    let tell = tell_newer.clone();
+                    std::thread::spawn(move || tell.send(sources::updates::check()));
+                    next_update = t + Duration::from_secs(24 * 60 * 60);
                 }
                 if t >= next_scan {
                     if !loaded {
@@ -153,6 +163,16 @@ impl Worker {
                 read_busy = false;
                 self.reading = false;
                 self.settle(reply);
+            }
+            while let Ok(found) = hear_newer.try_recv() {
+                match found {
+                    Ok(newer) => {
+                        self.newer = newer;
+                        self.publish();
+                    }
+                    // Offline, perhaps: try again in an hour.
+                    Err(()) => next_update = Instant::now() + Duration::from_secs(60 * 60),
+                }
             }
             let wait = if read_busy { 250 } else { 1500 };
             match rx.recv_timeout(Duration::from_millis(wait)) {

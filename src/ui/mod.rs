@@ -304,7 +304,7 @@ impl App {
             }
             resp.on_hover_cursor(CursorIcon::PointingHand);
         }
-        // Read again, or the way out of the sample.
+        // Read again, then the way out of the sample or to a new version.
         let mut right = bar.right() - 16.0;
         let r = Rect::from_center_size(pos2(right - 13.0, mid), vec2(28.0, 28.0));
         let resp = ui.interact(r, ui.scope_id().with("refresh"), Sense::click());
@@ -323,19 +323,28 @@ impl App {
         }
         resp.on_hover_text(if busy { "Reading" } else { "Read again now" }).on_hover_cursor(CursorIcon::PointingHand);
         right -= 38.0;
-        if s.sample {
-            let words = if narrow { "Sample" } else { "Sample data. Use my own" };
+        let words = match (&s.newer, narrow) {
+            _ if s.sample => Some(if narrow { "Sample" } else { "Sample data. Use my own" }.to_owned()),
+            (Some(_), true) => Some("Update".into()),
+            (Some(v), false) => Some(format!("Version {v} is out")),
+            (None, _) => None,
+        };
+        if let Some(words) = &words {
             let w = width(&p, words, th.bold(13.0)) + 20.0;
             if right - w > left + 8.0 {
                 let r = Rect::from_min_max(pos2(right - w, mid - 13.0), pos2(right, mid + 13.0));
-                let resp = ui.interact(r, ui.scope_id().with("sample"), Sense::click());
+                let resp = ui.interact(r, ui.scope_id().with("notice"), Sense::click());
                 resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, words));
                 p.rect(r, th.round_small(), if resp.hovered() { *k.accent } else { *k.panel }, Stroke::new(1.2, *k.accent), StrokeKind::Inside);
                 text(&p, r.center(), Align2::CENTER_CENTER, words, th.bold(13.0), if resp.hovered() { *k.on_accent } else { *k.accent });
                 if resp.clicked() {
-                    self.start.sample = false;
-                    self.cfg.sample = false;
-                    self.save();
+                    if s.sample {
+                        self.start.sample = false;
+                        self.cfg.sample = false;
+                        self.save();
+                    } else if let Some(v) = &s.newer {
+                        let _ = open::that_detached(sources::updates::page(v));
+                    }
                 }
                 resp.on_hover_cursor(CursorIcon::PointingHand);
             }

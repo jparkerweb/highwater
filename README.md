@@ -47,7 +47,8 @@ telemetry, no Electron.
 
 ## Install
 
-Get a build from this repository's Releases page, if there is one for your system, or build it:
+Download the file for your system from the [latest release](https://github.com/jparkerweb/highwater/releases/latest),
+unpack it, and run `highwater`. There's no installer. Or build it:
 
 ```sh
 cargo build --release
@@ -63,6 +64,10 @@ You need Rust 1.92 or newer and a C compiler (SQLite is compiled in). That makes
 
 Highwater finds your tools by itself. Extra accounts in folders such as `~/.claude-work` or
 `~/.codex-personal` are picked up too, and you can add any other folder in Settings.
+
+**Updating.** Once a day the app asks GitHub whether a newer version is out, and shows a button at the top
+of the window that opens its page. It doesn't replace itself: quit Highwater from its tray menu, then put the
+new `highwater` and `tide` over the old ones. Settings and history are kept in another folder, so they stay.
 
 ## The `tide` command
 
@@ -201,7 +206,7 @@ from this", which writes the file and opens an editor with colour pickers. The f
 
 - Read-only. It never sends a prompt, spends a reset credit, or changes a sign-in.
 - From session records it keeps times, token counts, folder names and model names, never what was said.
-- The one thing Highwater itself loads from the internet is the public status page of Claude and OpenAI, to spot outages. There's a switch for it. The tools it asks contact their own services, as they always do.
+- Highwater itself loads two things from the internet: the public status pages of Claude and OpenAI, to spot outages, and a small file on GitHub, to see if a new version is out. Each has a switch. The tools it asks contact their own services, as they always do.
 - Shared pictures and text name the provider, never the account or project. "Copy image" in Details is the exception: it copies exactly what's on screen.
 
 Everything is kept in one folder that you can open from Settings: `%APPDATA%\Highwater` on Windows,
