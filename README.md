@@ -1,6 +1,6 @@
 # Highwater
 
-<img src="banner.jpg" alt="banner" style="max-height:350px;">
+<img src="https://github.com/jparkerweb/highwater/blob/main/banner.jpg?raw=true" alt="banner" style="max-height:350px;">
 
 **See how much of your Claude, OpenAI, Gemini and Devin allowance is left, and whether it will last until it renews.**
 
