@@ -13,7 +13,7 @@ The first release.
 - **The app, `highwater`**: a card for each Claude, OpenAI, Gemini and Devin account, with what's left, your pace, and the day you'd run out.
 - **Limits**: weekly and monthly allowances, 5-hour sessions, caps on single models, and reset credits about to expire.
 - **Details**: allowance and tokens on one chart, from 63 days down to 20 minutes, broken down by project, model, effort and subagent, with a cost estimate at public API rates for Claude models.
-- **Monitors, tray icon and alerts**: small windows that stay on top and join together, and one alert if you're on course to run out early.
+- **Monitors, tray icon and alerts**: small windows that stay on top and join together, and alerts when you're running out, have plenty to spare, or a limit or outage ends.
 - **The terminal companion, `tide`**: the same numbers as text, JSON, a status line, a blocking `wait`, or a read-only MCP server.
 - **New versions**: once a day the app asks GitHub whether a newer version is out, and shows a button that opens its page. There's a switch for it in Settings.
 - **A Windows installer**: it installs for you alone, with no administrator password, and can make `tide` work in any terminal. A newer one closes Highwater, replaces it, and keeps your settings and history.
