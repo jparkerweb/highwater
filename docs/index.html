@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Highwater: see how much AI you have left</title>
+  <meta name="description" content="A free desktop app that shows how much of your Claude, OpenAI, Gemini and Devin allowance is left, and whether it will last until it renews.">
+  <meta property="og:title" content="Highwater: see how much AI you have left">
+  <meta property="og:description" content="Your Claude, OpenAI, Gemini and Devin allowances in one window, with a forecast. Free and open source.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="img/icon.png">
+  <link rel="apple-touch-icon" href="img/icon.png">
+  <link rel="preload" href="fonts/archivo-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="themes.css">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    // The chosen theme, before anything is drawn.
+    // A link can carry one too: ?theme=campfire
+    try { var t = new URLSearchParams(location.search).get('theme') || localStorage.getItem('highwater-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="bar">
+    <div class="wrap">
+      <a class="brand" href="#top"><img src="img/icon.png" alt="" width="30" height="30">Highwater</a>
+      <nav aria-label="Page">
+        <a href="#accounts">Features</a>
+        <a href="#themes">Themes</a>
+        <a href="#terminal">Terminal</a>
+        <a href="#privacy">Privacy</a>
+      </nav>
+      <a class="button small" href="#get">Get Highwater</a>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="wrap">
+        <div class="pitch">
+          <h1>How much AI do you have left?</h1>
+          <p class="lead">Highwater reads your Claude, OpenAI, Gemini and Devin allowances from the tools you already use, and tells you whether they'll last until they renew.</p>
+          <p class="actions">
+            <a class="button" href="#get">Get Highwater</a>
+            <a class="button quiet" data-repo href="#get">See the code</a>
+          </p>
+          <p class="small">Free and open source, for Windows, macOS and Linux.</p>
+        </div>
+
+        <form class="gauge" id="gauge" aria-label="Try the tide">
+          <output class="reading" id="reading" for="left time">
+            <span class="number"><b id="number">62</b><i>%</i><span>left</span></span>
+            <span class="renews"><b id="span">3d</b><span>until it renews</span></span>
+          </output>
+          <label for="left">Allowance left</label>
+          <input class="staff" id="left" type="range" min="0" max="100" value="62">
+          <label for="time">Time until it renews</label>
+          <input id="time" type="range" min="1" max="167" value="78">
+          <label for="busy">How busy your agents are</label>
+          <input id="busy" type="range" min="0" max="100" value="45">
+          <p class="verdict" id="verdict" aria-live="polite"><b>On pace</b> <span>Roughly level with the week.</span></p>
+        </form>
+      </div>
+      <canvas id="scene" role="img" aria-label="A harbour at the water level you set, with a boat that gets faster as your agents get busier."></canvas>
+    </section>
+
+    <section class="wrap" id="accounts">
+      <div class="intro">
+        <h2>The water is what's left. The waves are your agents at work.</h2>
+        <p>Each account gets a card with its own harbour, its own chart and its own renewal. The dashed line is even pace: above it, you have room to push. Under the cards, one timeline shows which account is full again first.</p>
+      </div>
+      <figure class="wide">
+        <picture>
+          <source media="(max-width: 700px)" data-shot="claude" srcset="img/claude-tide-table.webp">
+          <img data-shot="now" src="img/now-tide-table.webp" width="1974" height="1078" alt="Highwater's first screen: four account cards with the percentage left, a chart of the week and a verdict for each, above a timeline of renewals.">
+        </picture>
+        <figcaption>Shown with the app's built-in sample data.</figcaption>
+      </figure>
+    </section>
+
+    <section class="wrap split" id="forecast">
+      <img data-shot="card" src="img/card-tide-table.webp" width="465" height="674" loading="lazy" alt="The OpenAI card at 31 percent, with a dotted line that reaches zero on Wednesday, before renewal on Thursday.">
+      <div>
+        <h2>It names the day you'd run out.</h2>
+        <p>Highwater carries your pace forward to renewal. If the line reaches zero first, the card says when, and an alert tells you once while there's still time to ease off.</p>
+        <p>It also catches what a single percentage hides:</p>
+        <ul>
+          <li>the 5-hour session, beside the weekly allowance</li>
+          <li>a model with a tighter limit of its own</li>
+          <li>reset credits that are about to expire</li>
+          <li>a lot left over and little time to use it</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="wrap" id="day">
+      <h2>A day on the tide table</h2>
+      <table>
+        <thead><tr><th scope="col">Time</th><th scope="col">What happens</th></tr></thead>
+        <tbody>
+          <tr><td>8 AM</td><td>The morning report arrives: one line for each account.</td></tr>
+          <tr><td>9:40 AM</td><td>An agent checks your allowance before a long job, and sees there's room.</td></tr>
+          <tr><td>11:15 AM</td><td>Three projects at once. The sailing boat on your monitor becomes a steamer.</td></tr>
+          <tr><td>1:30 PM</td><td>An alert: at this pace OpenAI runs out on Wednesday, 32 hours early.</td></tr>
+          <tr><td>4 PM</td><td>You open Details and find the one project that used most of it.</td></tr>
+          <tr class="high"><td>5:08 PM</td><td>Claude renews. High water.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="wrap" id="tokens">
+      <div class="intro">
+        <h2>See where the tokens went.</h2>
+        <p>Your allowance and your tokens share one chart, from the last 20 minutes back to 63 days. Drag across it to zoom, then open the breakdown by project, model, effort and subagent. For Claude models you also see what the same work would have cost at API rates.</p>
+      </div>
+      <figure>
+        <img data-shot="details" src="img/details-tide-table.webp" width="1590" height="1079" loading="lazy" alt="The Details screen: allowance lines over token bars for the last 24 hours, with a table of projects below.">
+      </figure>
+    </section>
+
+    <section class="wrap split flip" id="monitors">
+      <div class="joined">
+        <img data-shot="monitor1" src="img/monitor1-tide-table.webp" width="424" height="524" loading="lazy" alt="A small Claude monitor showing a steamer at 74 percent.">
+        <img data-shot="monitor2" src="img/monitor2-tide-table.webp" width="424" height="784" loading="lazy" alt="A taller OpenAI monitor listing the projects behind the last 24 hours.">
+        <img data-shot="monitor3" src="img/monitor3-tide-table.webp" width="424" height="524" loading="lazy" alt="A Devin monitor showing its month as a chart.">
+      </div>
+      <div>
+        <h2>Keep a harbour beside your work.</h2>
+        <p>Monitors are small windows that stay on top. Show the scene, the activity or the chart, and open one up to see which project or model is driving it.</p>
+        <p>Drag one up to another and they join, then move as one. The tray icon keeps every account's level in sight when the app itself is closed.</p>
+      </div>
+    </section>
+
+    <section class="wrap" id="themes">
+      <div class="intro">
+        <h2>Pick a theme. This page changes with it.</h2>
+        <p>A theme sets the colours, typeface, gauges, charts and scenery. Campfire swaps the harbour for a wood pile and a fire that grows with the work.</p>
+      </div>
+      <div class="themes" role="radiogroup" aria-label="Theme">
+        <label class="t1"><input type="radio" name="theme" value="tide-table" checked><span>Tide Table</span><small>A printed nautical chart</small></label>
+        <label class="t2"><input type="radio" name="theme" value="night-watch"><span>Night Watch</span><small>A ship's bridge after dark</small></label>
+        <label class="t3"><input type="radio" name="theme" value="campfire"><span>Campfire</span><small>Logs left on the pile</small></label>
+        <label class="t4"><input type="radio" name="theme" value="two-ink"><span>Two-Ink Press</span><small>Loud print-shop inks</small></label>
+        <label class="t5"><input type="radio" name="theme" value="clear-view"><span>Clear View</span><small>Strong contrast, no scenery</small></label>
+      </div>
+      <div class="own">
+        <div>
+          <h3>Make your own</h3>
+          <p>Copy any theme in Settings and change it with colour pickers while the app updates around you. Or write a small text file that says only what's different, and share it.</p>
+        </div>
+        <pre><code>base = "tide-table"
+name = "Ferry Green"
+
+[colors]
+raised = "#cfe3c8"
+accent = "#0a6b4f"
+
+[shape]
+gauge = "cells"</code></pre>
+      </div>
+    </section>
+
+    <section class="wrap split" id="terminal">
+      <pre class="term"><code><span class="cmd">tide</span>
+🟦🟦🟦🟦⬛ Claude: 74% left, renews in 31h
+   at this pace about 69% is spare at renewal
+🟨🟨⬛⬛⬛ OpenAI: 31% left, renews in 3d
+   at this pace you'll run out on Wednesday
+🟩🟩🟩🟩⬛ Devin: 63% left, renews in 17d
+   at this pace about 32% is spare at renewal
+
+<span class="cmd">tide wait</span>
+Clear to go.</code></pre>
+      <div>
+        <h2>Your agents can check the tide too.</h2>
+        <p>Highwater comes with <code>tide</code>, the same numbers for a terminal, a status line or a script. <code>tide wait</code> holds the next step until no limit is in the way.</p>
+        <p><code>tide mcp</code> gives Claude Code, Codex and other agents a read-only tool, so they can look before starting something big. Settings has each command ready to copy.</p>
+      </div>
+    </section>
+
+    <section class="wrap" id="privacy">
+      <h2>Read-only, and it stays on your computer.</h2>
+      <ul class="plain">
+        <li><b>No new account, no key.</b> It uses the sign-ins your tools already have.</li>
+        <li><b>Checking is free.</b> It never sends a prompt or spends a reset credit.</li>
+        <li><b>No analytics.</b> From the tools' records it keeps times, token counts, folder names and model names, never what was said.</li>
+        <li><b>One thing goes online:</b> it loads the public status pages of Claude and OpenAI to spot outages. You can turn that off.</li>
+      </ul>
+    </section>
+
+    <section class="get" id="get">
+      <div class="wrap">
+        <h2>Get Highwater</h2>
+        <div class="ways">
+          <div>
+            <h3>Download</h3>
+            <p>Ready-made versions are on the project's releases page on GitHub. Keep both programs, <code>highwater</code> and <code>tide</code>, in the same folder.</p>
+            <p><a class="button" data-repo="/releases" href="#get">Open releases</a></p>
+          </div>
+          <div>
+            <h3>Or build it</h3>
+            <p>You need <a href="https://rustup.rs">Rust</a>. Then, in a terminal:</p>
+            <pre><code><span id="clone" hidden></span>cargo build --release</code></pre>
+          </div>
+        </div>
+        <dl>
+          <dt>Works with</dt>
+          <dd>Claude Code, Codex, the Devin CLI, and Antigravity for Gemini. Gemini support is new and hasn't been tried with a live account yet.</dd>
+          <dt>Runs on</dt>
+          <dd>Windows 11, where it's tested. macOS and Linux build from the same code and are waiting for their first testers.</dd>
+        </dl>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <p>Highwater is open source under the <a data-repo="/blob/HEAD/LICENSE" href="https://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a>. Its typefaces are under the <a href="fonts/LICENSES.txt">SIL Open Font License</a>.</p>
+    <p>An independent app, not made by or connected to Anthropic, OpenAI, Google or Cognition. Their names belong to them.</p>
+  </footer>
+
+  <script src="page.js"></script>
+</body>
+</html>

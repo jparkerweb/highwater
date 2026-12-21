@@ -1,0 +1,38 @@
+# Nothing between you and the numbers: strong contrast, a very legible typeface, no scenery.
+base = "tide-table"
+name = "Clear View"
+about = "Strong contrast, very legible type, no scenery."
+dark = false
+
+[colors]
+ground = "#e9ecef"
+panel = "#ffffff"
+raised = "#ffffff"
+line = "#5c6670"
+ink = "#000000"
+soft = "#26303a"
+faint = "#46515c"
+accent = "#0b47b0"
+on_accent = "#ffffff"
+plenty = "#0b47b0"
+steady = "#00622c"
+tight = "#854d00"
+critical = "#a80018"
+stale = "#59636d"
+session = "#7a1fa0"
+bars = "#9aa4ae"
+
+[type]
+body = "Atkinson"
+bold = "Atkinson Bold"
+figures = "Atkinson Bold"
+aside = "Atkinson"
+size = 1.06
+
+[shape]
+radius = 6.0
+border = 1.5
+gauge = "cells"
+chart = "flat"
+marks = "letters"
+scene = "none"

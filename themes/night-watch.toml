@@ -1,0 +1,54 @@
+# A ship's bridge after dark: everything lit red, so your eyes stay used to the night.
+base = "tide-table"
+name = "Night Watch"
+about = "A ship's bridge after dark. Red light only, easy on tired eyes."
+dark = true
+
+[colors]
+ground = "#140a0a"
+panel = "#1f100f"
+raised = "#2b1614"
+line = "#5e3029"
+ink = "#f6cdb8"
+soft = "#d29a84"
+faint = "#b07c69"
+accent = "#ee6a4c"
+on_accent = "#1c0b08"
+plenty = "#ffe3cf"
+steady = "#f2ad7c"
+tight = "#f58a3c"
+critical = "#ff5348"
+stale = "#96695b"
+session = "#e58fa0"
+bars = "#5f352d"
+claude = "#f08a62"
+openai = "#d9a48c"
+gemini = "#d58a94"
+devin = "#c99a72"
+
+[type]
+body = "B612"
+bold = "B612 Bold"
+figures = "B612 Mono Bold"
+aside = "B612"
+size = 0.94
+
+[shape]
+radius = 6.0
+gauge = "cells"
+chart = "fade"
+
+[scene]
+day_top = "#3a1a17"
+day_low = "#7a382b"
+dusk_top = "#2c1212"
+dusk_low = "#8a3a28"
+night_top = "#0f0606"
+night_low = "#3a1916"
+far = "#371915"
+near = "#4a221c"
+fill = "#742c22"
+deep = "#2f1210"
+craft = "#f6cdb8"
+trim = "#ff5348"
+glow = "#ffb38a"

@@ -1,0 +1,57 @@
+# Five logs until the next delivery. The busier your agents, the taller the flames.
+base = "tide-table"
+name = "Campfire"
+about = "Logs left on the pile, and flames that grow with the work."
+dark = true
+
+[colors]
+ground = "#1d302b"
+panel = "#29413a"
+raised = "#34514a"
+line = "#54746a"
+ink = "#f7efdc"
+soft = "#cbd6c4"
+faint = "#a5b8ab"
+accent = "#f4d06f"
+on_accent = "#22302b"
+plenty = "#9fd3ea"
+steady = "#abd67c"
+tight = "#f4c04f"
+critical = "#ff8f6b"
+stale = "#94a59b"
+session = "#d9b3ea"
+bars = "#5d7d72"
+claude = "#f0a07a"
+openai = "#7fd3b0"
+gemini = "#b9aef2"
+devin = "#8fcbdc"
+
+[type]
+body = "National Park"
+bold = "National Park Bold"
+figures = "National Park Heavy"
+aside = "National Park"
+size = 1.0
+
+[shape]
+radius = 10.0
+border = 0.0
+gauge = "logs"
+chart = "fade"
+marks = "letters"
+scene = "campfire"
+
+[scene]
+day_top = "#7fb2bd"
+day_low = "#e4e6c3"
+dusk_top = "#4d5a86"
+dusk_low = "#e8a47c"
+night_top = "#17223c"
+night_low = "#3f5470"
+far = "#3f6654"
+near = "#203a30"
+fill = "#ff9a3d"
+deep = "#e4542b"
+craft = "#a9744a"
+trim = "#6b4429"
+glow = "#ffe08a"

@@ -1,0 +1,41 @@
+/* Made from the theme files in ../themes, so the page and the app always match. */
+:root {
+  color-scheme: light;
+  --ground: #cfe4ec; --panel: #fbfdfd; --raised: #f3e4b2; --line: #7f98a3; --ink: #14252e; --soft: #3f5662; --faint: #5d727d; --accent: #97246f; --on-accent: #ffffff; --plenty: #0f5f9c; --steady: #23703f; --tight: #9a6100; --critical: #b8232a; --stale: #6b7a82; --session: #97246f; --bars: #9db2bb; --claude: #b4512c; --openai: #157a5e; --gemini: #5b4bb8; --devin: #1f7f9c;
+  --s-day-top: #8fc4dc; --s-day-low: #e6f3f4; --s-dusk-top: #5f7ba6; --s-dusk-low: #f2c79a; --s-night-top: #1c3350; --s-night-low: #46688a; --s-far: #b9cc9b; --s-near: #f0dc9f; --s-fill: #4e9bbd; --s-deep: #1f658c; --s-craft: #fdfdf8; --s-trim: #b8232a; --s-glow: #ffd766;
+  --body: 'Archivo', system-ui, sans-serif; --figures: 'Archivo Narrow', system-ui, sans-serif; --figures-weight: 700;
+  --aside: italic; --size: 1.0;
+  --radius: 2.0px; --border: 1.0px; --scene: harbour; --gauge: staff;
+}
+:root[data-theme="night-watch"] {
+  color-scheme: dark;
+  --ground: #140a0a; --panel: #1f100f; --raised: #2b1614; --line: #5e3029; --ink: #f6cdb8; --soft: #d29a84; --faint: #b07c69; --accent: #ee6a4c; --on-accent: #1c0b08; --plenty: #ffe3cf; --steady: #f2ad7c; --tight: #f58a3c; --critical: #ff5348; --stale: #96695b; --session: #e58fa0; --bars: #5f352d; --claude: #f08a62; --openai: #d9a48c; --gemini: #d58a94; --devin: #c99a72;
+  --s-day-top: #3a1a17; --s-day-low: #7a382b; --s-dusk-top: #2c1212; --s-dusk-low: #8a3a28; --s-night-top: #0f0606; --s-night-low: #3a1916; --s-far: #371915; --s-near: #4a221c; --s-fill: #742c22; --s-deep: #2f1210; --s-craft: #f6cdb8; --s-trim: #ff5348; --s-glow: #ffb38a;
+  --body: 'B612', system-ui, sans-serif; --figures: 'B612 Mono', system-ui, sans-serif; --figures-weight: 700;
+  --aside: normal; --size: 0.94;
+  --radius: 6.0px; --border: 1.0px; --scene: harbour; --gauge: cells;
+}
+:root[data-theme="campfire"] {
+  color-scheme: dark;
+  --ground: #1d302b; --panel: #29413a; --raised: #34514a; --line: #54746a; --ink: #f7efdc; --soft: #cbd6c4; --faint: #a5b8ab; --accent: #f4d06f; --on-accent: #22302b; --plenty: #9fd3ea; --steady: #abd67c; --tight: #f4c04f; --critical: #ff8f6b; --stale: #94a59b; --session: #d9b3ea; --bars: #5d7d72; --claude: #f0a07a; --openai: #7fd3b0; --gemini: #b9aef2; --devin: #8fcbdc;
+  --s-day-top: #7fb2bd; --s-day-low: #e4e6c3; --s-dusk-top: #4d5a86; --s-dusk-low: #e8a47c; --s-night-top: #17223c; --s-night-low: #3f5470; --s-far: #3f6654; --s-near: #203a30; --s-fill: #ff9a3d; --s-deep: #e4542b; --s-craft: #a9744a; --s-trim: #6b4429; --s-glow: #ffe08a;
+  --body: 'National Park', system-ui, sans-serif; --figures: 'National Park', system-ui, sans-serif; --figures-weight: 800;
+  --aside: normal; --size: 1.0;
+  --radius: 10.0px; --border: 0.0px; --scene: campfire; --gauge: logs;
+}
+:root[data-theme="two-ink"] {
+  color-scheme: light;
+  --ground: #e4e6ea; --panel: #f8f8f6; --raised: #ffd3ec; --line: #1f3fa8; --ink: #17246b; --soft: #3b4889; --faint: #58639a; --accent: #d3167f; --on-accent: #ffffff; --plenty: #0067a8; --steady: #007a43; --tight: #a05c00; --critical: #d3167f; --stale: #6c749c; --session: #d3167f; --bars: #f29ccb; --claude: #d3167f; --openai: #007a43; --gemini: #5b35b5; --devin: #0067a8;
+  --s-day-top: #f8f8f6; --s-day-low: #ffd3ec; --s-dusk-top: #ffd3ec; --s-dusk-low: #ff8ccb; --s-night-top: #17246b; --s-night-low: #3a56b8; --s-far: #ff9fd3; --s-near: #ff62b8; --s-fill: #2f63d6; --s-deep: #17349a; --s-craft: #ffffff; --s-trim: #ff48b0; --s-glow: #ffe04a;
+  --body: 'Familjen Grotesk', system-ui, sans-serif; --figures: 'Dela Gothic One', system-ui, sans-serif; --figures-weight: 400;
+  --aside: normal; --size: 1.06;
+  --radius: 0.0px; --border: 2.0px; --scene: harbour; --gauge: blocks;
+}
+:root[data-theme="clear-view"] {
+  color-scheme: light;
+  --ground: #e9ecef; --panel: #ffffff; --raised: #ffffff; --line: #5c6670; --ink: #000000; --soft: #26303a; --faint: #46515c; --accent: #0b47b0; --on-accent: #ffffff; --plenty: #0b47b0; --steady: #00622c; --tight: #854d00; --critical: #a80018; --stale: #59636d; --session: #7a1fa0; --bars: #9aa4ae; --claude: #b4512c; --openai: #157a5e; --gemini: #5b4bb8; --devin: #1f7f9c;
+  --s-day-top: #8fc4dc; --s-day-low: #e6f3f4; --s-dusk-top: #5f7ba6; --s-dusk-low: #f2c79a; --s-night-top: #1c3350; --s-night-low: #46688a; --s-far: #b9cc9b; --s-near: #f0dc9f; --s-fill: #4e9bbd; --s-deep: #1f658c; --s-craft: #fdfdf8; --s-trim: #b8232a; --s-glow: #ffd766;
+  --body: 'Atkinson Hyperlegible', system-ui, sans-serif; --figures: 'Atkinson Hyperlegible', system-ui, sans-serif; --figures-weight: 700;
+  --aside: normal; --size: 1.06;
+  --radius: 6.0px; --border: 1.5px; --scene: none; --gauge: cells;
+}

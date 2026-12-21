@@ -1,0 +1,56 @@
+# Printed cheaply and proudly: one blue ink, one pink, no soft edges.
+base = "tide-table"
+name = "Two-Ink Press"
+about = "Loud print-shop blue and pink, thick lines, square corners."
+dark = false
+
+[colors]
+ground = "#e4e6ea"
+panel = "#f8f8f6"
+raised = "#ffd3ec"
+line = "#1f3fa8"
+ink = "#17246b"
+soft = "#3b4889"
+faint = "#58639a"
+accent = "#d3167f"
+on_accent = "#ffffff"
+plenty = "#0067a8"
+steady = "#007a43"
+tight = "#a05c00"
+critical = "#d3167f"
+stale = "#6c749c"
+session = "#d3167f"
+bars = "#f29ccb"
+claude = "#d3167f"
+openai = "#007a43"
+gemini = "#5b35b5"
+devin = "#0067a8"
+
+[type]
+body = "Familjen"
+bold = "Familjen Bold"
+figures = "Dela"
+aside = "Familjen"
+size = 1.06
+
+[shape]
+radius = 0.0
+border = 2.0
+gauge = "blocks"
+chart = "hatch"
+marks = "letters"
+
+[scene]
+day_top = "#f8f8f6"
+day_low = "#ffd3ec"
+dusk_top = "#ffd3ec"
+dusk_low = "#ff8ccb"
+night_top = "#17246b"
+night_low = "#3a56b8"
+far = "#ff9fd3"
+near = "#ff62b8"
+fill = "#2f63d6"
+deep = "#17349a"
+craft = "#ffffff"
+trim = "#ff48b0"
+glow = "#ffe04a"

@@ -1,0 +1,57 @@
+# The house theme: the colours of a printed nautical chart.
+# White for deep water, blue for the shallows, buff for land, magenta for notes.
+name = "Tide Table"
+about = "A printed nautical chart: blue shallows, buff land, magenta notes."
+dark = false
+
+[colors]
+ground = "#cfe4ec"
+panel = "#fbfdfd"
+raised = "#f3e4b2"
+line = "#7f98a3"
+ink = "#14252e"
+soft = "#3f5662"
+faint = "#5d727d"
+accent = "#97246f"
+on_accent = "#ffffff"
+plenty = "#0f5f9c"
+steady = "#23703f"
+tight = "#9a6100"
+critical = "#b8232a"
+stale = "#6b7a82"
+session = "#97246f"
+bars = "#9db2bb"
+claude = "#b4512c"
+openai = "#157a5e"
+gemini = "#5b4bb8"
+devin = "#1f7f9c"
+
+[type]
+body = "Archivo"
+bold = "Archivo Bold"
+figures = "Archivo Narrow Bold"
+aside = "Archivo Italic"
+size = 1.0
+
+[shape]
+radius = 2.0
+border = 1.0
+gauge = "staff"
+chart = "bands"
+marks = "flags"
+scene = "harbour"
+
+[scene]
+day_top = "#8fc4dc"
+day_low = "#e6f3f4"
+dusk_top = "#5f7ba6"
+dusk_low = "#f2c79a"
+night_top = "#1c3350"
+night_low = "#46688a"
+far = "#b9cc9b"
+near = "#f0dc9f"
+fill = "#4e9bbd"
+deep = "#1f658c"
+craft = "#fdfdf8"
+trim = "#b8232a"
+glow = "#ffd766"

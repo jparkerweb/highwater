@@ -1,0 +1,251 @@
+# Highwater
+
+<img src="banner.jpg" alt="banner" style="max-height:350px;">
+
+**See how much of your Claude, OpenAI, Gemini and Devin allowance is left, and whether it will last until it renews.**
+
+Highwater is a native desktop app and a terminal command, written in Rust. It reads the tools you're
+already signed in to, works out your pace, and names the day you'd run out. No account, no API key, no
+telemetry, no Electron.
+
+[Features](#features) · [Install](#install) · [The `tide` command](#the-tide-command) · [How it works](#how-it-works) · [Themes](#themes) · [Privacy](#privacy) · [Development](#development)
+
+![Four account cards, each with the percentage left, a chart of the week and a forecast, above a timeline of renewals](docs/img/now-tide-table.webp)
+
+<sub>Shown with the built-in sample data. Try it yourself with `highwater --sample`.</sub>
+
+## Features
+
+- **Pace, not only a percentage.** 31% left means something different on Tuesday than on Friday. Each card draws your allowance against even pace and says which side of the line you're on.
+- **A forecast.** Your pace is carried forward to renewal. If it reaches zero first, you get the day, and one alert while there's still time to ease off.
+- **Every limit that can stop you.** The weekly or monthly allowance, the 5-hour session, a model's own cap, and reset credits about to expire.
+- **Where the tokens went.** Zoom from 63 days to 20 minutes, then break it down by project, model, effort and subagent. Git worktrees are folded into the repository they came from.
+- **What it would have cost.** An estimate at public API rates, for Claude models. You can add rates for others.
+- **Monitors.** Small windows that stay on top. Drag two together and they join and move as one.
+- **For scripts and agents.** The same numbers as text, JSON, a status line, a blocking `wait`, or an MCP tool.
+- **Themes as text files.** Five are built in, and edits reload while the app runs.
+
+<table>
+  <tr>
+    <td width="62%"><img src="docs/img/details-tide-table.webp" alt="Details: allowance lines over token bars, with a table of projects"></td>
+    <td><img src="docs/img/monitor2-tide-table.webp" alt="A monitor listing the projects behind the last 24 hours"></td>
+  </tr>
+  <tr>
+    <td>Allowance and tokens on one chart. Drag to zoom.</td>
+    <td>A monitor, opened up.</td>
+  </tr>
+</table>
+
+### Status
+
+| | |
+|---|---|
+| Windows 11 | Developed and tested here |
+| macOS, Linux | Compile from the same code, not yet run. Reports are very welcome |
+| Claude Code, Codex, Devin CLI | Tested with live accounts |
+| Gemini, through Antigravity (`agy`) | Written, but not yet tried against a live account |
+
+## Install
+
+Get a build from this repository's Releases page, if there is one for your system, or build it:
+
+```sh
+cargo build --release
+```
+
+You need Rust 1.92 or newer and a C compiler (SQLite is compiled in). That makes two programs in
+`target/release`. Keep them in the same folder:
+
+| | |
+|---|---|
+| `highwater` | The app: window, tray icon, monitors, alerts |
+| `tide` | The terminal companion |
+
+Highwater finds your tools by itself. Extra accounts in folders such as `~/.claude-work` or
+`~/.codex-personal` are picked up too, and you can add any other folder in Settings.
+
+## The `tide` command
+
+```console
+$ tide
+🟦🟦🟦🟦⬛ Claude: 74% left, renews in 31h
+   at this pace about 69% is spare at renewal
+🟨🟨⬛⬛⬛ OpenAI: 31% left, renews in 3d
+   at this pace you'll run out on Wednesday
+```
+
+| Command | What it does |
+|---|---|
+| `tide` | Every account, with pace and forecast |
+| `tide --json` | The same, for scripts |
+| `tide statusline` | One short line for Claude Code, tmux or a prompt |
+| `tide wait` | Holds until no limit or outage is in the way, then exits |
+| `tide wait --json` | Answers at once: exit code 0 when clear, 1 when blocked |
+| `tide mcp` | A read-only MCP server over stdio |
+
+Add `--refresh` to `tide` to ask the tools now rather than use the app's last reading, and
+`--account <name>` to `tide` or `tide wait` to look at one account.
+
+**Hold a long job until there's room:**
+
+```sh
+tide wait --account claude && ./run-the-big-migration.sh
+```
+
+**Let an agent check before it starts.** This gives it one tool, `get_allowance`:
+
+```sh
+claude mcp add --scope user highwater -- /path/to/tide mcp
+codex mcp add highwater -- /path/to/tide mcp
+```
+
+<details>
+<summary>What the JSON looks like</summary>
+
+```json
+{
+  "recorded_at": 1797868800,
+  "accounts": [
+    {
+      "account": "OpenAI",
+      "provider": "codex",
+      "live": true,
+      "pace": "tight",
+      "left_percent": 31.0,
+      "window": "week",
+      "renews_at": 1798153200,
+      "runs_out_at": 1798038000,
+      "spare_at_renewal_percent": 0.0,
+      "session_left_percent": 82.0,
+      "session_resets_at": 1797876000,
+      "model_limits": [],
+      "tokens_last_24h": 17600000,
+      "outage": null,
+      "problem": null,
+      "read_at": 1797868740
+    }
+  ]
+}
+```
+
+Times are Unix seconds.
+
+</details>
+
+## How it works
+
+```mermaid
+flowchart LR
+  A["Each tool's own<br>usage report"] --> W[Background worker]
+  B["Session records<br>on disk"] --> W
+  W --> H[("History<br>63 days")]
+  W --> U["highwater<br>window, tray, monitors, alerts"]
+  W --> S[("Last state")]
+  S --> T["tide<br>text, JSON, wait, MCP"]
+```
+
+| Provider | Allowance | Tokens |
+|---|---|---|
+| Claude | `claude -p "/usage"`, with hooks off and nothing saved | `~/.claude/projects/**/*.jsonl` |
+| OpenAI | `account/rateLimits/read` from `codex app-server` | `~/.codex/sessions/**/*.jsonl` |
+| Devin | The plan status the CLI saves each time it runs | Its `sessions.db`, opened read-only |
+| Gemini | `agy -p "/usage"` | `~/.gemini/tmp/*/chats` |
+
+**Reading the records.** The first look runs in parallel. After that, only bytes added since the last
+look are read. Tools often write one request several times as its answer grows, so requests are counted
+by id. On the development laptop, a first run over 1.2 GB of Claude logs and a 900 MB Devin database was
+ready in about 3 seconds, with the files already in the system's cache.
+
+**Pace.** With `have` as the share of allowance left and `time` as the share of the window left:
+
+| Verdict | When |
+|---|---|
+| Plenty available | `have / time` is 2 or more, with at least 20% left |
+| On pace | 0.9 or more |
+| Getting tight | 0.5 or more |
+| Very tight | below that |
+
+**Forecast.** Half the average of the whole window, half the last two days, carried to renewal. It waits
+until six hours into a window before it says anything.
+
+**Drawing.** [egui](https://github.com/emilk/egui) on wgpu, with no web view. The harbour is drawn in code:
+the water level is what's left, the boat and the waves follow your last 20 minutes of tokens, and the sun
+and moon follow the clock.
+
+## Themes
+
+| Night Watch | Campfire | Two-Ink Press | Clear View |
+|---|---|---|---|
+| ![Night Watch](docs/img/card-night-watch.webp) | ![Campfire](docs/img/card-campfire.webp) | ![Two-Ink Press](docs/img/card-two-ink.webp) | ![Clear View](docs/img/card-clear-view.webp) |
+
+A theme is one TOML file with colours, type, gauges, chart style and scenery. It inherits from a base, so
+it only says what's different:
+
+```toml
+base = "tide-table"
+name = "Ferry Green"
+
+[colors]
+raised = "#cfe3c8"
+accent = "#0a6b4f"
+
+[shape]
+gauge = "cells"
+```
+
+Save it in the themes folder and the app picks it up while running. Or start from Settings, "Make my own
+from this", which writes the file and opens an editor with colour pickers. The full list of options is in
+[`themes/README.md`](themes/README.md).
+
+## Privacy
+
+- Read-only. It never sends a prompt, spends a reset credit, or changes a sign-in.
+- From session records it keeps times, token counts, folder names and model names, never what was said.
+- The one thing Highwater itself loads from the internet is the public status page of Claude and OpenAI, to spot outages. There's a switch for it. The tools it asks contact their own services, as they always do.
+- Shared pictures and text name the provider, never the account or project. "Copy image" in Details is the exception: it copies exactly what's on screen.
+
+Everything is kept in one folder that you can open from Settings: `%APPDATA%\Highwater` on Windows,
+`~/Library/Application Support/Highwater` on macOS, `~/.local/share/Highwater` on Linux.
+
+## Development
+
+```sh
+cargo run -- --sample     # the app, with made-up data
+cargo test --lib          # the tests
+```
+
+| Where | What |
+|---|---|
+| `src/model.rs` | Limits, windows, pace, forecast and wording |
+| `src/sources/` | One reader per provider, plus the session records |
+| `src/worker.rs` | The background schedule and history |
+| `src/theme.rs`, `themes/` | Loading, inheritance and the built-in themes |
+| `src/ui/` | Screens, charts, scenery, monitors, tray |
+| `src/cli.rs` | `tide`, including the MCP server |
+| `docs/` | The project's web page, plain HTML |
+
+Set `HIGHWATER_DATA` to a folder to keep test data apart from your own. `--screenshot out.png` saves a
+picture of the window and exits, and `--theme`, `--tab`, `--size` and `--hour` choose what's in it.
+
+**To add a provider,** write a function in `src/sources/` that returns a `Reading`, then add it to the
+`Provider` enum and let the compiler show you what's left. **To add a price,** put a `prices.toml` in the
+data folder, in dollars per million tokens:
+
+```toml
+[model-name-prefix]
+input = 2.0
+output = 10.0
+write = 2.5
+read = 0.2
+```
+
+The most useful help right now: trying it on macOS or Linux, and sending the output of `agy -p "/usage"`
+so the Gemini reader can be checked against the real thing.
+
+## License
+
+[Apache License 2.0](LICENSE). The typefaces in `assets/fonts` and `docs/fonts` keep their own license, the
+[SIL Open Font License 1.1](assets/fonts/LICENSES.md).
+
+Highwater is an independent project, not made by or connected to Anthropic, OpenAI, Google or Cognition.
+Their names belong to them.
