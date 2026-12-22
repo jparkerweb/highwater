@@ -60,3 +60,4 @@ When you make a mistake, get corrected, or discover something about this codebas
 ## Failure log
 
 - Run `claude -p /usage ...` by hand from PowerShell, or from Git Bash with `MSYS_NO_PATHCONV=1`: plain Git Bash rewrites `/usage` into a Windows path, so Claude Code sends it to the model as a prompt instead of running the command. 
+- Build into a separate `CARGO_TARGET_DIR` (in a scratch folder) to run or screenshot a change while Highwater is running: Windows locks `target/debug/highwater.exe` and `cargo build` fails with "Access is denied".

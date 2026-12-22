@@ -21,7 +21,7 @@ Building needs a C compiler, because SQLite is compiled in through the default `
 ## Running the app for checks and screenshots
 
 - `HIGHWATER_DATA=<folder>` points settings, history and themes at a scratch folder. Use it for any run that saves something, so the real data folder (`%APPDATA%\Highwater`, `~/Library/Application Support/Highwater`, `~/.local/share/Highwater`) is never touched.
-- `--screenshot out.png` saves a picture of the window and exits. Combine with `--sample`, `--theme <id>`, `--tab now|activity|details|past|settings|monitors`, `--size 1120x850` and `--hour <0-23>` to choose what is in it. `--frames <n>` waits that many frames first.
+- `--screenshot out.png` saves a picture of the window and exits. Combine with `--sample`, `--theme <id>`, `--tab now|activity|details|past|settings|monitors`, `--size 1120x850` and `--hour <0-23>` to choose what is in it. Without `--size` the window fits itself to the Now page (cards across, height to the page, inside the screen) until it is resized by hand; a set `--size` keeps it exactly that size. `--frames <n>` waits that many frames first.
 - Save test pictures under `shots/`, which is gitignored: screenshots can show real usage and project names, so never commit them.
 - `highwater --quit` asks a running copy to quit (`src/quit.rs`).
 

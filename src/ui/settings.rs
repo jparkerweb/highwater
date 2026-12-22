@@ -38,13 +38,15 @@ pub struct State {
     folder_for: Provider,
     sure: bool,
     login: Option<bool>,
+    /// The theme waiting for the person to confirm it should be deleted.
+    drop: Option<(String, std::path::PathBuf)>,
 }
 
 impl Default for State {
     fn default() -> Self {
         Self {
             page: Page::Look, night: false, edit: None, unsaved: false, folder: String::new(),
-            folder_for: Provider::Claude, sure: false, login: None,
+            folder_for: Provider::Claude, sure: false, login: None, drop: None,
         }
     }
 }
@@ -165,7 +167,7 @@ fn look(ui: &mut Ui, app: &mut App) {
         para(ui, format!("The theme file \"{id}\" has a problem: {why}"), th.body(13.5), *k.critical);
     }
     let chosen = app.shelf.get(&current);
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
         if button(ui, &th, "Make my own from this", true).clicked() {
             match theme::copy_of(&chosen, &format!("My {}", chosen.name.trim_start_matches("My "))) {
                 Ok(id) => {
@@ -182,10 +184,17 @@ fn look(ui: &mut Ui, app: &mut App) {
             let _ = std::fs::create_dir_all(themes_dir());
             let _ = open::that_detached(themes_dir());
         }
+        if let Some(f) = &chosen.file {
+            if button(ui, &th, "Delete this theme", false).clicked() {
+                app.set.drop = Some((chosen.id.clone(), f.clone()));
+            }
+        }
     });
-    if chosen.file.is_some() {
+    // Gone this frame: skip the editor, which would hold on to the deleted theme.
+    let deleted = app.set.drop.is_some() && confirm_delete(ui.ctx(), app);
+    if chosen.file.is_some() && !deleted {
         editor(ui, app, &chosen);
-    } else {
+    } else if chosen.file.is_none() {
         para(ui, "Your own copy can be changed right here. Theme files made by others go in the themes folder and show up by themselves.", th.aside(13.5), *k.soft);
     }
 
@@ -228,6 +237,57 @@ fn look(ui: &mut Ui, app: &mut App) {
     if changed {
         app.save();
     }
+}
+
+/// Asks before a theme file is deleted, then deletes it and picks the usual theme in its place.
+/// True once it is deleted.
+fn confirm_delete(ctx: &egui::Context, app: &mut App) -> bool {
+    let Some((id, file)) = app.set.drop.clone() else { return false };
+    let th = app.th.clone();
+    let name = app.shelf.all.iter().find(|t| t.id == id).map_or(id.clone(), |t| t.name.clone());
+    let (mut keep, mut gone) = (true, false);
+    let m = egui::Modal::new(egui::Id::unique("delete-theme")).frame(th.panel().inner_margin(16.0)).show(ctx, |ui| {
+        ui.set_width(380.0);
+        label(ui, format!("Delete {name}?"), th.bold(18.0), *th.colors.ink);
+        ui.add_space(6.0);
+        para(ui, "Its file is removed from the themes folder. This can't be undone.", th.body(14.0), *th.colors.soft);
+        ui.add_space(10.0);
+        ui.horizontal(|ui| {
+            if button(ui, &th, "Keep it", true).clicked() {
+                keep = false;
+            }
+            if button(ui, &th, "Delete", false).clicked() {
+                gone = true;
+            }
+        });
+    });
+    if gone {
+        app.set.drop = None;
+        if theme::remove(&file).is_err() {
+            app.say("The theme file couldn't be deleted");
+            return false;
+        }
+        app.set.edit = None;
+        app.set.unsaved = false;
+        app.reload_themes(ctx);
+        // A file can stand in for a built-in theme of the same name, which is still there afterwards.
+        if !app.shelf.all.iter().any(|t| t.id == id) {
+            let usual = crate::store::Config::default();
+            if app.cfg.day_theme == id {
+                app.cfg.day_theme = usual.day_theme;
+            }
+            if app.cfg.night_theme == id {
+                app.cfg.night_theme = usual.night_theme;
+            }
+        }
+        app.save();
+        app.say("Theme deleted");
+        return true;
+    }
+    if !keep || m.should_close() {
+        app.set.drop = None;
+    }
+    false
 }
 
 fn launcher() -> Option<auto_launch::AutoLaunch> {
@@ -305,7 +365,17 @@ fn editor(ui: &mut Ui, app: &mut App, chosen: &Theme) {
     egui::Grid::new("theme words").num_columns(2).spacing(vec2(14.0, 8.0)).show(ui, |ui| {
         let row = |ui: &mut Ui, s: &str| label(ui, s, th.body(14.0), *th.colors.soft);
         row(ui, "Scene");
-        choose(ui, &th, &mut t.shape.scene, &[(SceneKind::Harbour, "Harbour"), (SceneKind::Campfire, "Campfire"), (SceneKind::None, "None")]);
+        let scenes = [
+            (SceneKind::Harbour, "Harbour"), (SceneKind::Campfire, "Campfire"), (SceneKind::Garden, "Garden"),
+            (SceneKind::Desk, "Desk"), (SceneKind::Kitchen, "Kitchen"), (SceneKind::None, "None"),
+        ];
+        // Two rows of three, so six choices still fit at the narrowest window.
+        ui.vertical(|ui| {
+            ui.spacing_mut().item_spacing.y = 4.0;
+            for half in scenes.chunks(3) {
+                choose(ui, &th, &mut t.shape.scene, half);
+            }
+        });
         ui.end_row();
         row(ui, "Gauge");
         choose(ui, &th, &mut t.shape.gauge, &[(Gauge::Staff, "Tide staff"), (Gauge::Cells, "Cells"), (Gauge::Blocks, "Blocks"), (Gauge::Logs, "Logs")]);

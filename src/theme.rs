@@ -13,6 +13,9 @@ const BUILT_IN: &[(&str, &str)] = &[
     ("tide-table", include_str!("../themes/tide-table.toml")),
     ("night-watch", include_str!("../themes/night-watch.toml")),
     ("campfire", include_str!("../themes/campfire.toml")),
+    ("garden", include_str!("../themes/garden.toml")),
+    ("desk", include_str!("../themes/desk.toml")),
+    ("kitchen", include_str!("../themes/kitchen.toml")),
     ("two-ink", include_str!("../themes/two-ink.toml")),
     ("clear-view", include_str!("../themes/clear-view.toml")),
 ];
@@ -126,6 +129,9 @@ pub enum Marks {
 pub enum SceneKind {
     Harbour,
     Campfire,
+    Garden,
+    Desk,
+    Kitchen,
     None,
 }
 
@@ -446,6 +452,17 @@ pub fn copy_of(t: &Theme, name: &str) -> std::io::Result<String> {
     Ok(id)
 }
 
+/// Delete one of the person's own theme files. A file that is already gone counts as deleted.
+pub fn remove(file: &std::path::Path) -> std::io::Result<()> {
+    if file.extension().is_none_or(|e| e != "toml") {
+        return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, "not a theme file"));
+    }
+    match std::fs::remove_file(file) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        r => r,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -499,5 +516,33 @@ mod tests {
         texts.insert("loop".into(), ("base = \"ring\"".into(), None));
         texts.insert("ring".into(), ("base = \"loop\"".into(), None));
         assert!(build("loop", &texts, 0).is_err());
+    }
+
+    #[test]
+    fn removing_a_theme_deletes_only_its_own_file() {
+        struct Scratch(PathBuf);
+        impl Drop for Scratch {
+            fn drop(&mut self) {
+                let _ = std::fs::remove_dir_all(&self.0);
+            }
+        }
+        let dir = Scratch(std::env::temp_dir().join(format!("highwater-remove-{}", std::process::id())));
+        std::fs::create_dir_all(&dir.0).unwrap();
+        let mine = dir.0.join("my-theme.toml");
+        let next = dir.0.join("next-door.toml");
+        std::fs::write(&mine, "name = \"Mine\"").unwrap();
+        std::fs::write(&next, "name = \"Next door\"").unwrap();
+        remove(&mine).unwrap();
+        assert!(!mine.exists());
+        assert!(next.exists(), "other theme files stay");
+        assert!(remove(&mine).is_ok(), "a file already gone counts as deleted");
+        let dotted = dir.0.join("a..b.toml");
+        std::fs::write(&dotted, "").unwrap();
+        remove(&dotted).unwrap();
+        assert!(!dotted.exists());
+        let other = dir.0.join("README.md");
+        std::fs::write(&other, "").unwrap();
+        assert!(remove(&other).is_err(), "only theme files are deleted");
+        assert!(other.exists());
     }
 }

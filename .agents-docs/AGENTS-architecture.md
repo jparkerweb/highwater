@@ -25,8 +25,8 @@ provider tools + session logs --> worker (src/worker.rs) --> Snapshot --> egui a
 | `src/store.rs` | Data folder (`data_dir()`, honours `HIGHWATER_DATA`), JSON load/save, `Config` and settings types |
 | `src/alerts.rs` | Which alerts fire and when |
 | `src/prices.rs` | API-rate cost estimates; extra rates from `prices.toml` in the data folder |
-| `src/theme.rs`, `themes/` | Theme loading, `base =` inheritance, live reload; the five built-in themes. Every option is documented in `themes/README.md`: keep it in step when adding one |
-| `src/ui/` | Screens (`now`, `activity`, `details`, `weeks`, `settings`), `chart`, `scene` (the harbour, drawn in code), `monitor` windows, `tray`, `share`, `widgets` |
+| `src/theme.rs`, `themes/` | Theme loading, `base =` inheritance, live reload; the eight built-in themes (scenes are drawn in `src/ui/scene.rs`). Every option is documented in `themes/README.md`: keep it in step when adding one |
+| `src/ui/` | Screens (`now`, `activity`, `details`, `weeks`, `settings`), `chart`, `scene` (the harbour, campfire, garden, desk and kitchen, drawn in code), `monitor` windows, `tray`, `share`, `widgets` |
 | `src/sample.rs` | The made-up data behind `--sample` |
 
 ## Pace and forecast rules

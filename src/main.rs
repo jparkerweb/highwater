@@ -24,6 +24,7 @@ fn main() -> eframe::Result {
             "--theme" => start.theme = args.next(),
             "--frames" => start.wait = args.next().and_then(|n| n.parse().ok()),
             "--size" => {
+                start.fixed = true;
                 if let Some((w, h)) = args.next().as_deref().and_then(|s| s.split_once('x')) {
                     size = [w.parse().unwrap_or(size[0]), h.parse().unwrap_or(size[1])];
                 }
@@ -48,7 +49,7 @@ fn main() -> eframe::Result {
         .with_app_id("highwater")
         .with_icon(icon)
         .with_inner_size(size)
-        .with_min_inner_size([460.0, 480.0])
+        .with_min_inner_size(highwater::ui::LEAST)
         .with_visible(!start.quiet || checking);
     if checking {
         // Stay out of the way while the picture is taken.

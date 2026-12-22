@@ -55,6 +55,78 @@ pub struct Start {
     /// Everything this much larger, for sharp pictures.
     pub zoom: Option<f32>,
     pub wait: Option<u32>,
+    /// A size was asked for, so the window never fits itself.
+    pub fixed: bool,
+}
+
+/// The smallest window.
+pub const LEAST: [f32; 2] = [460.0, 480.0];
+/// Height of the bar along the top.
+const BAR: f32 = 52.0;
+/// Room around every page.
+const PAGE: egui::Margin = egui::Margin { left: 18, right: 14, top: 10, bottom: 18 };
+
+/// How long after asking for a size the window may still be getting there.
+const SETTLE: Duration = Duration::from_millis(800);
+/// How long a new window may settle in by itself before anything has been asked of it.
+const GRACE: Duration = Duration::from_secs(2);
+
+/// The window fitting itself to the Now page, until it is sized by hand.
+#[derive(Default)]
+struct Fit {
+    off: bool,
+    begun: Option<Instant>,
+    asked: Option<(egui::Vec2, Instant)>,
+    /// The window has reached the size last asked for.
+    landed: bool,
+    /// The size the window last had by our doing (or before we first asked).
+    seen: Option<egui::Vec2>,
+    /// How tall the Now page was when last drawn.
+    page: f32,
+}
+
+fn close(a: egui::Vec2, b: egui::Vec2) -> bool {
+    (a - b).length() <= 1.5
+}
+
+impl Fit {
+    /// Follow the window's size: false, for good, once it is sized by hand, maximized or full screen.
+    fn watch(&mut self, size: egui::Vec2, held: bool, now: Instant) -> bool {
+        if self.off {
+            return false;
+        }
+        // Ours: the new window settling in just after it opens, or the window on its way to the
+        // size asked for, until it gets there. Anything else is a hand on the edge, however slowly
+        // it moves, since `seen` only follows our own changes.
+        let begun = *self.begun.get_or_insert(now);
+        let ours = match self.asked {
+            None => now.duration_since(begun) < GRACE,
+            Some((a, at)) => {
+                let there = close(a, size);
+                let ours = there || (!self.landed && now.duration_since(at) < SETTLE);
+                self.landed |= there;
+                ours
+            }
+        };
+        if held || (!ours && self.seen.is_some_and(|seen| !close(seen, size))) {
+            self.off = true;
+            return false;
+        }
+        if ours {
+            self.seen = Some(size);
+        }
+        true
+    }
+
+    /// Whether `want` is worth asking for: not when it is already what was last asked.
+    fn ask(&mut self, want: egui::Vec2, size: egui::Vec2, now: Instant) -> bool {
+        if close(want, self.asked.map_or(size, |(a, _)| a)) {
+            return false;
+        }
+        self.asked = Some((want, now));
+        self.landed = false;
+        true
+    }
 }
 
 /// The shortest time between two pictures while something moves under the hand.
@@ -104,6 +176,7 @@ pub struct App {
     leaving: bool,
     hidden: bool,
     frames: (u64, Duration),
+    fit: Fit,
 }
 
 impl App {
@@ -164,6 +237,7 @@ impl App {
             start,
             leaving: false,
             frames: Default::default(),
+            fit: Default::default(),
             cfg,
         }
     }
@@ -381,6 +455,27 @@ impl App {
         });
     }
 
+    /// Size the window to the Now page, and stop for good once it is sized by hand.
+    fn fit_window(&mut self, ctx: &egui::Context, s: &Snapshot) {
+        let (size, screen, held, small) = ctx.input(|i| {
+            let v = i.viewport();
+            (v.inner_rect.map(|r| r.size()), v.monitor_size, v.maximized == Some(true) || v.fullscreen == Some(true), v.minimized == Some(true))
+        });
+        // Out of sight (minimized, or in the tray): leave it be.
+        let Some(size) = size.filter(|_| !small && !self.hidden) else { return };
+        if !self.fit.watch(size, held, Instant::now()) {
+            return;
+        }
+        if self.start.fixed || self.tab != Tab::Now || s.accounts.is_empty() || self.fit.page <= 0.0 {
+            return;
+        }
+        let rows = now::rows(self.cfg.layout, s.accounts.len(), f32::INFINITY);
+        let want = now::window_for(s.accounts.len(), rows, size, self.fit.page, screen);
+        if self.fit.ask(want, size, Instant::now()) {
+            ctx.send_viewport_cmd_to(ViewportId::ROOT, ViewportCommand::InnerSize(want));
+        }
+    }
+
     /// Opened by the picture check, whose window must stay out of the way.
     fn quiet_check(&self) -> bool {
         self.shot.is_some()
@@ -443,10 +538,10 @@ impl eframe::App for App {
         }
         let th = self.th.clone();
         let page = ui.max_rect();
-        Panel::top("bar").exact_size(52.0).show_separator_line(false).frame(Frame::new().fill(*th.colors.raised)).show(ui, |ui| self.header(ui, &s));
+        Panel::top("bar").exact_size(BAR).show_separator_line(false).frame(Frame::new().fill(*th.colors.raised)).show(ui, |ui| self.header(ui, &s));
         CentralPanel::default().frame(Frame::new().fill(*th.colors.ground)).show(ui, |ui| {
-            ScrollArea::vertical().id_salt(self.tab as u8).auto_shrink([false, false]).show(ui, |ui| {
-                Frame::new().inner_margin(egui::Margin { left: 18, right: 14, top: 10, bottom: 18 }).show(ui, |ui| match self.tab {
+            let out = ScrollArea::vertical().id_salt(self.tab as u8).auto_shrink([false, false]).show(ui, |ui| {
+                Frame::new().inner_margin(PAGE).show(ui, |ui| match self.tab {
                     Tab::Now => now::show(ui, self, &s),
                     Tab::Activity => activity::show(ui, self, &s),
                     Tab::Details => details::show(ui, self, &s),
@@ -456,7 +551,11 @@ impl eframe::App for App {
                     Tab::Sheet => {}
                 });
             });
+            if self.tab == Tab::Now {
+                self.fit.page = out.content_size.y;
+            }
         });
+        self.fit_window(&ctx, &s);
         self.sharing(&ctx, &s, page);
         if let Some((words, at)) = &self.toast {
             if at.elapsed() > Duration::from_millis(2600) {
@@ -533,4 +632,100 @@ fn spinner(p: &egui::Painter, c: Pos2, r: f32, turn: f32, ink: egui::Color32) {
     let along = vec2(-end.sin(), end.cos());
     let out = vec2(end.cos(), end.sin());
     p.add(egui::Shape::convex_polygon(vec![tip + along * 4.2, tip + out * 3.4 - along * 1.0, tip - out * 3.4 - along * 1.0], ink, Stroke::NONE));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const START: egui::Vec2 = vec2(1120.0, 850.0);
+
+    /// A fit that has asked for `want` at `at`.
+    fn asked(want: egui::Vec2, at: Instant) -> Fit {
+        let mut f = Fit::default();
+        assert!(f.watch(START, false, at));
+        assert!(f.ask(want, START, at));
+        f
+    }
+
+    #[test]
+    fn the_window_settling_in_is_not_a_hand() {
+        let (mut f, t) = (Fit::default(), Instant::now());
+        for size in [START, vec2(1100.0, 830.0), vec2(1180.0, 900.0)] {
+            assert!(f.watch(size, false, t + GRACE / 2));
+        }
+        assert!(f.watch(vec2(1180.0, 900.0), false, t + GRACE * 3));
+    }
+
+    #[test]
+    fn a_hand_before_the_first_fit_still_counts() {
+        // Sized by hand on another tab, or while the accounts are still being found.
+        let (mut f, t) = (Fit::default(), Instant::now());
+        assert!(f.watch(START, false, t));
+        assert!(!f.watch(vec2(900.0, 700.0), false, t + GRACE * 2));
+        assert!(!f.watch(vec2(900.0, 700.0), false, t + GRACE * 3), "and it stays off");
+    }
+
+    #[test]
+    fn a_quick_drag_right_after_a_fit_still_counts() {
+        let t = Instant::now();
+        let want = vec2(764.0, 990.0);
+        let mut f = asked(want, t);
+        assert!(f.watch(want, false, t + SETTLE / 4));
+        assert!(!f.watch(vec2(820.0, 990.0), false, t + SETTLE / 2));
+    }
+
+    #[test]
+    fn our_own_resize_keeps_fitting() {
+        let t = Instant::now();
+        let want = vec2(764.0, 990.0);
+        let mut f = asked(want, t);
+        assert!(f.watch(vec2(900.0, 900.0), false, t + SETTLE / 4));
+        assert!(f.watch(want, false, t + SETTLE / 2));
+        assert!(f.watch(want, false, t + SETTLE * 10));
+        // The same size again is not asked for twice; a new one is.
+        assert!(!f.ask(want, want, t + SETTLE * 10));
+        assert!(f.ask(vec2(764.0, 700.0), want, t + SETTLE * 10));
+    }
+
+    #[test]
+    fn a_size_the_system_holds_back_is_not_a_hand() {
+        let t = Instant::now();
+        let mut f = asked(vec2(764.0, 2000.0), t);
+        let held_back = vec2(764.0, 1040.0);
+        assert!(f.watch(held_back, false, t + SETTLE / 2));
+        assert!(f.watch(held_back, false, t + SETTLE * 10));
+        assert!(!f.ask(vec2(764.0, 2000.0), held_back, t + SETTLE * 10));
+    }
+
+    #[test]
+    fn a_hand_on_the_edge_stops_it_for_good() {
+        let t = Instant::now();
+        let want = vec2(764.0, 990.0);
+        let mut f = asked(want, t);
+        assert!(f.watch(want, false, t + SETTLE / 2));
+        assert!(!f.watch(vec2(900.0, 990.0), false, t + SETTLE * 2));
+        assert!(!f.watch(want, false, t + SETTLE * 3), "and it stays off");
+    }
+
+    #[test]
+    fn a_slow_drag_is_still_a_hand() {
+        let t = Instant::now();
+        let want = vec2(764.0, 990.0);
+        let mut f = asked(want, t);
+        assert!(f.watch(want, false, t + SETTLE / 2));
+        let mut on = true;
+        for i in 1..=5 {
+            on = f.watch(want + vec2(i as f32, 0.0), false, t + SETTLE * 2 + SETTLE * i);
+        }
+        assert!(!on);
+    }
+
+    #[test]
+    fn maximized_or_full_screen_stops_it() {
+        let t = Instant::now();
+        let mut f = asked(vec2(764.0, 990.0), t);
+        assert!(!f.watch(vec2(1920.0, 1040.0), true, t + SETTLE / 4));
+        assert!(!f.watch(vec2(764.0, 990.0), false, t + SETTLE * 4));
+    }
 }
