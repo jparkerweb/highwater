@@ -4,6 +4,12 @@ All notable changes to Highwater are listed here, newest first.
 
 <!-- Each entry starts `## vX.Y.Z (YYYY-MM-DD)`, with sections in the order Added, Changed, Fixed. The top entry becomes the GitHub release notes, and its version must match Cargo.toml and version.json. -->
 
+## v0.2.0 (2026-12-22)
+
+### Fixed
+
+- **Claude enterprise seats**: the Claude card now reads an enterprise sign-in's monthly usage credits (for example "$128 of $300 spent this month") with pace and forecast, where before it said "Claude Code answered without a weekly allowance". The card also shows the ENTERPRISE badge.
+
 ## v0.1.0 (2026-12-21)
 
 The first release.

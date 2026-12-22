@@ -298,8 +298,15 @@ fn card(ui: &mut Ui, app: &mut App, s: &Snapshot, a: &Account, at: i64, w: f32, 
         }
     }
     y += 6.0;
-    if !m.label.is_empty() && m.label.contains("units") {
-        put(&mut y, format!("{} used this {}", m.label, m.noun()), th.aside(13.0), *k.soft, left);
+    let detail = if m.label.contains("units") {
+        Some(format!("{} used this {}", m.label, m.noun()))
+    } else if m.label.ends_with("spent") {
+        Some(format!("{} this {}", m.label, m.noun()))
+    } else {
+        None
+    };
+    if let Some(d) = detail {
+        put(&mut y, d, th.aside(13.0), *k.soft, left);
         y += 3.0;
     }
     if let Some(x) = r.session.as_ref().filter(|x| x.resets_at > at && a.live) {
