@@ -53,7 +53,7 @@ Compare as numbers, never as text (0.10.0 is newer than 0.9.0):
    - One plain sentence or two per bullet, about what a person can now do or no longer trips over.
      Leave out internal changes, and changes to the web page in `docs/`.
    - Claim only what the diff shows. Don't say a system or provider is tested unless the user says so.
-4. Set `version` in `Cargo.toml`, and `version` and `date` in `version.json`. Then run `cargo update -p highwater --offline` so `Cargo.lock` follows.
+4. Run `bash scripts/set-version.sh X.Y.Z` (the date defaults to today). It sets `version` in `Cargo.toml`, `version` and `date` in `version.json`, and updates `Cargo.lock`, then checks them against `CHANGELOG.md`.
    Check with `git diff Cargo.lock` that only Highwater's own version changed.
 
 Don't commit yet.
