@@ -23,7 +23,7 @@ telemetry, no Electron.
 - **What it would have cost.** An estimate at public API rates, for Claude models. You can add rates for others.
 - **Monitors.** Small windows that stay on top. Drag two together and they join and move as one.
 - **For scripts and agents.** The same numbers as text, JSON, a status line, a blocking `wait`, or an MCP tool.
-- **Themes as text files.** Five are built in, and edits reload while the app runs.
+- **Themes as text files.** Eight are built in, and edits reload while the app runs.
 
 <table>
   <tr>
@@ -156,7 +156,7 @@ flowchart LR
 
 | Provider | Allowance | Tokens |
 |---|---|---|
-| Claude | `claude -p "/usage"`, with hooks off and nothing saved | `~/.claude/projects/**/*.jsonl` |
+| Claude | `claude -p "/usage" --output-format stream-json --verbose`, with hooks off and nothing saved; enterprise seats' monthly usage credits come from the same answer | `~/.claude/projects/**/*.jsonl` |
 | OpenAI | `account/rateLimits/read` from `codex app-server` | `~/.codex/sessions/**/*.jsonl` |
 | Devin | The plan status the CLI saves each time it runs | Its `sessions.db`, opened read-only |
 | Gemini | `agy -p "/usage"` | `~/.gemini/tmp/*/chats` |
@@ -180,7 +180,9 @@ until six hours into a window before it says anything.
 
 **Drawing.** [egui](https://github.com/emilk/egui) on wgpu, with no web view. The harbour is drawn in code:
 the water level is what's left, the boat and the waves follow your last 20 minutes of tokens, and the sun
-and moon follow the clock.
+and moon follow the clock. The other scenes keep the same rule: Campfire's log pile, Garden's rain barrel,
+Computer Desk's sticky notes and Kitchen's sandwich show what's left, and the flames, bees, scrolling
+code and boiling pot follow the tokens.
 
 ## Themes
 

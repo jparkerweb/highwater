@@ -1,0 +1,57 @@
+# A rain barrel by the flower bed. The barrel drains as the allowance goes; busy agents bring the bees.
+base = "tide-table"
+name = "Garden"
+about = "A rain barrel that drains as you go, and bees that come out with the work."
+dark = false
+
+[colors]
+ground = "#e4eedb"
+panel = "#fbfcf6"
+raised = "#eef3dc"
+line = "#8a9c80"
+ink = "#1d2a1c"
+soft = "#3b4c38"
+faint = "#56664f"
+accent = "#2f6b2a"
+on_accent = "#ffffff"
+plenty = "#1f6aa0"
+steady = "#2f7a2a"
+tight = "#8a5a00"
+critical = "#b3261e"
+stale = "#66705f"
+session = "#8a3f9a"
+bars = "#a9c49b"
+claude = "#b4552d"
+openai = "#1f7a5c"
+gemini = "#5b4fb0"
+devin = "#1f6f8a"
+
+[type]
+body = "Familjen"
+bold = "Familjen Bold"
+figures = "Familjen Bold"
+aside = "Familjen"
+size = 1.0
+
+[shape]
+radius = 12.0
+border = 0.0
+gauge = "cells"
+chart = "fade"
+marks = "letters"
+scene = "garden"
+
+[scene]
+day_top = "#a9d6ef"
+day_low = "#eaf3dc"
+dusk_top = "#7c86b8"
+dusk_low = "#f2b98c"
+night_top = "#1b2540"
+night_low = "#415a6e"
+far = "#8fb07a"
+near = "#4f7d3f"
+fill = "#6fb3d9"
+deep = "#2f6f9a"
+craft = "#e8835a"
+trim = "#7a5234"
+glow = "#ffd54a"

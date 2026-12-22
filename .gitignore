@@ -1,3 +1,7 @@
+# Specs
+specs/
+specs--completed/
+
 # Build files, made again by cargo
 /target/
 

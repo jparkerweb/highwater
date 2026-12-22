@@ -4,6 +4,22 @@ All notable changes to Highwater are listed here, newest first.
 
 <!-- Each entry starts `## vX.Y.Z (YYYY-MM-DD)`, with sections in the order Added, Changed, Fixed. The top entry becomes the GitHub release notes, and its version must match Cargo.toml and version.json. -->
 
+## v0.2.0 (2026-12-22)
+
+### Added
+
+- **Three new themes, each with its own picture**: Garden (a rain barrel that drains as you go, and bees that come out with the work), Computer Desk (a stack of sticky notes and a screen that scrolls with the work) and Kitchen (a tall sandwich eaten layer by layer, and a pot that boils harder when your agents are busy). Pick them in Settings → Look and themes, or use `scene = "garden"`, `"desk"` or `"kitchen"` in your own.
+- **Delete a theme**: Settings → Look and themes has a "Delete this theme" button for your own themes, so you no longer have to find the file in the themes folder. It asks first, and if the theme was in use, Highwater goes back to Tide Table or Night Watch.
+
+### Changed
+
+- **The window fits its cards**: Highwater now sizes its window to the Now page, about 360 px per card and only as tall as the cards and the Back to 100% timeline, so there's no empty space at the bottom. It stops adjusting once you resize the window yourself.
+- **Clearer card pictures**: the harbour picture on each card grows with the card's width, and the resting rowing boat is drawn larger, so you can tell what's going on at a glance on wide cards.
+
+### Fixed
+
+- **Claude enterprise seats**: the Claude card now reads an enterprise sign-in's monthly usage credits (for example "$128 of $300 spent this month") with pace and forecast, where before it said "Claude Code answered without a weekly allowance". The card also shows the ENTERPRISE badge.
+
 ## v0.1.0 (2026-12-21)
 
 The first release.

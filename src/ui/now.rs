@@ -3,7 +3,7 @@
 use super::chart::{self, Curve};
 use super::scene;
 use super::widgets::*;
-use super::{App, Tab};
+use super::{App, BAR, LEAST, PAGE, Tab};
 use crate::model::*;
 use crate::store::Layout;
 use crate::theme::{SceneKind, fade, mix};
@@ -33,12 +33,7 @@ pub fn show(ui: &mut Ui, app: &mut App, s: &Snapshot) {
         });
     });
     ui.add_space(8.0);
-    let rows = match app.cfg.layout {
-        Layout::Rows => true,
-        Layout::Cards => false,
-        Layout::Automatic => s.accounts.len() > 6 || (s.accounts.len() > 2 && ui.available_width() < 620.0),
-    };
-    if rows {
+    if rows(app.cfg.layout, s.accounts.len(), ui.available_width()) {
         list(ui, app, s, at);
     } else {
         cards(ui, app, s, at);
@@ -122,15 +117,55 @@ fn welcome(ui: &mut Ui, app: &mut App, s: &Snapshot) {
     });
 }
 
-fn cards(ui: &mut Ui, app: &mut App, s: &Snapshot, at: i64) {
-    let gap = 12.0;
-    let full = ui.available_width();
-    let n = s.accounts.len();
-    let mut cols = (((full + gap) / 330.0) as usize).clamp(1, 4).min(n);
-    // Two rows of two rather than three and one.
-    if n == 4 && cols == 3 {
-        cols = 2;
+/// Whether the accounts are shown as a list of rows rather than cards.
+pub fn rows(layout: Layout, n: usize, wide: f32) -> bool {
+    match layout {
+        Layout::Rows => true,
+        Layout::Cards => false,
+        Layout::Automatic => n > 6 || (n > 2 && wide < 620.0),
     }
+}
+
+/// How wide a card is when the window fits itself to them, and the narrowest a card gets.
+const CARD: f32 = 360.0;
+const NARROWEST: f32 = 330.0;
+const GAP: f32 = 12.0;
+/// The page's margins either side.
+const SIDES: f32 = (PAGE.left + PAGE.right) as f32;
+
+/// Cards across a page this wide.
+pub fn columns(full: f32, n: usize) -> usize {
+    let cols = (((full + GAP) / NARROWEST) as usize).clamp(1, 4).min(n.max(1));
+    // Two rows of two rather than three and one.
+    if n == 4 && cols == 3 { 2 } else { cols }
+}
+
+/// Height of a card's picture: it keeps its shape as the card widens, up to a point.
+pub fn picture_height(w: f32) -> f32 {
+    (w * 0.27).round().clamp(90.0, 130.0)
+}
+
+/// The window that shows the Now page with no empty space: cards at their own width, as tall as
+/// the page (`content`), and kept on the screen. A list of rows keeps the width it has.
+pub fn window_for(n: usize, rows: bool, now: egui::Vec2, content: f32, screen: Option<egui::Vec2>) -> egui::Vec2 {
+    let wide = if rows {
+        now.x
+    } else {
+        let cols = if n == 4 { 2 } else { n.clamp(1, 3) } as f32;
+        cols * CARD + (cols - 1.0) * GAP + SIDES
+    };
+    let mut size = vec2(wide, BAR + content);
+    if let Some(s) = screen.filter(|s| s.x > 0.0 && s.y > 0.0) {
+        // Room for the title bar and the taskbar.
+        size = size.min(s - vec2(40.0, 90.0));
+    }
+    size.max(vec2(LEAST[0], LEAST[1])).round()
+}
+
+fn cards(ui: &mut Ui, app: &mut App, s: &Snapshot, at: i64) {
+    let gap = GAP;
+    let full = ui.available_width();
+    let cols = columns(full, s.accounts.len());
     let w = ((full - gap * (cols - 1) as f32) / cols as f32).floor();
     let top = chart::shared_top(s);
     for row in s.accounts.chunks(cols) {
@@ -213,7 +248,8 @@ fn card(ui: &mut Ui, app: &mut App, s: &Snapshot, a: &Account, at: i64, w: f32, 
     // The picture: how full, and how busy.
     if th.shape.scene != SceneKind::None {
         let edge = th.shape.border.max(0.0);
-        let r = Rect::from_min_size(pos2(origin.x + edge, y), vec2(w - edge * 2.0, 90.0));
+        let high = picture_height(w);
+        let r = Rect::from_min_size(pos2(origin.x + edge, y), vec2(w - edge * 2.0, high));
         let burn = app.burn(s, &a.cfg.id, at);
         let view = scene::View { left: m.left() / 100.0, burn, at: app.sky(at), t: app.clock, grey: pace == Pace::Unknown, seed: seed(&a.cfg.id) };
         if ui.is_rect_visible(r) {
@@ -222,7 +258,7 @@ fn card(ui: &mut Ui, app: &mut App, s: &Snapshot, a: &Account, at: i64, w: f32, 
         }
         p.hline(r.x_range(), r.top(), th.hair());
         p.hline(r.x_range(), r.bottom(), th.hair());
-        y += 90.0;
+        y += high;
     }
     y += 10.0;
 
@@ -298,8 +334,15 @@ fn card(ui: &mut Ui, app: &mut App, s: &Snapshot, a: &Account, at: i64, w: f32, 
         }
     }
     y += 6.0;
-    if !m.label.is_empty() && m.label.contains("units") {
-        put(&mut y, format!("{} used this {}", m.label, m.noun()), th.aside(13.0), *k.soft, left);
+    let detail = if m.label.contains("units") {
+        Some(format!("{} used this {}", m.label, m.noun()))
+    } else if m.label.ends_with("spent") {
+        Some(format!("{} this {}", m.label, m.noun()))
+    } else {
+        None
+    };
+    if let Some(d) = detail {
+        put(&mut y, d, th.aside(13.0), *k.soft, left);
         y += 3.0;
     }
     if let Some(x) = r.session.as_ref().filter(|x| x.resets_at > at && a.live) {
@@ -570,5 +613,65 @@ impl App {
     pub fn open_details(&mut self, id: &str) {
         self.detail.account = Some(id.to_owned());
         self.tab = Tab::Details;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn fit(n: usize, rows: bool, content: f32, screen: Option<egui::Vec2>) -> egui::Vec2 {
+        window_for(n, rows, vec2(1120.0, 850.0), content, screen)
+    }
+
+    #[test]
+    fn the_window_is_as_wide_as_its_cards() {
+        // One card is held at the smallest window; two rows of two for four.
+        for (n, wide, cols) in [(1, 460.0, 1), (2, 764.0, 2), (3, 1136.0, 3), (4, 764.0, 2), (5, 1136.0, 3), (6, 1136.0, 3)] {
+            let w = fit(n, false, 600.0, None).x;
+            assert_eq!(w, wide, "{n} cards");
+            assert_eq!(columns(w - SIDES, n), cols, "{n} cards");
+        }
+        // A list of rows keeps whatever width the window has.
+        assert_eq!(window_for(7, true, vec2(900.0, 850.0), 500.0, None).x, 900.0);
+    }
+
+    #[test]
+    fn the_window_is_as_tall_as_the_page() {
+        assert_eq!(fit(2, false, 600.0, None).y, BAR + 600.0);
+        assert_eq!(fit(2, false, 100.0, None), vec2(764.0, 480.0));
+    }
+
+    #[test]
+    fn the_window_stays_on_the_screen() {
+        let laptop = fit(3, false, 900.0, Some(vec2(1024.0, 720.0)));
+        assert!(laptop.x <= 1024.0 - 40.0 && laptop.y <= 720.0 - 90.0, "{laptop:?}");
+        // A screen smaller than the smallest window still gets the smallest window.
+        assert_eq!(fit(3, false, 900.0, Some(vec2(400.0, 300.0))), vec2(460.0, 480.0));
+    }
+
+    #[test]
+    fn rows_are_picked_by_the_layout_or_by_room() {
+        assert!(rows(Layout::Rows, 1, f32::INFINITY));
+        assert!(!rows(Layout::Cards, 9, 300.0));
+        assert!(rows(Layout::Automatic, 3, 600.0));
+        assert!(!rows(Layout::Automatic, 2, 300.0));
+        // Fitting asks with endless room: only a long list is shown as rows.
+        assert!(!rows(Layout::Automatic, 6, f32::INFINITY));
+        assert!(rows(Layout::Automatic, 7, f32::INFINITY));
+    }
+
+    #[test]
+    fn the_picture_keeps_its_shape_as_cards_widen() {
+        assert_eq!(picture_height(330.0), 90.0);
+        assert_eq!(picture_height(200.0), 90.0);
+        assert_eq!(picture_height(1000.0), 130.0);
+        let mut last = 0.0;
+        for w in (200..1200).step_by(10) {
+            let h = picture_height(w as f32);
+            assert!(h >= last);
+            last = h;
+        }
+        assert!(picture_height(420.0) > 100.0);
     }
 }

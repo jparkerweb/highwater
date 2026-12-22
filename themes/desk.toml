@@ -1,0 +1,57 @@
+# Late at the desk. The sticky notes run down as the allowance goes; the code scrolls with the work.
+base = "tide-table"
+name = "Computer Desk"
+about = "Sticky notes that run down as you go, and a screen that scrolls with the work."
+dark = true
+
+[colors]
+ground = "#14171f"
+panel = "#1c2029"
+raised = "#262b37"
+line = "#3d4556"
+ink = "#e8ecf2"
+soft = "#b4bccb"
+faint = "#8e97a8"
+accent = "#7cc4ff"
+on_accent = "#0d1320"
+plenty = "#7cc4ff"
+steady = "#8fdc9a"
+tight = "#f2c65c"
+critical = "#ff7b72"
+stale = "#7d8696"
+session = "#d2a8ff"
+bars = "#3a4252"
+claude = "#f0a07a"
+openai = "#7fd3b0"
+gemini = "#b9aef2"
+devin = "#8fcbdc"
+
+[type]
+body = "B612"
+bold = "B612 Bold"
+figures = "B612 Mono Bold"
+aside = "B612"
+size = 0.94
+
+[shape]
+radius = 4.0
+border = 0.0
+gauge = "blocks"
+chart = "flat"
+marks = "letters"
+scene = "desk"
+
+[scene]
+day_top = "#8fb8d8"
+day_low = "#d8e4ea"
+dusk_top = "#4a5580"
+dusk_low = "#e09a78"
+night_top = "#0b0f1c"
+night_low = "#26324d"
+far = "#2a303d"
+near = "#11141b"
+fill = "#4fa3e0"
+deep = "#0f1a2c"
+craft = "#c9ced8"
+trim = "#5a4232"
+glow = "#ffd27a"
