@@ -150,7 +150,7 @@ fn picture(ui: &mut Ui, app: &mut App, s: &Snapshot, what: &What) -> Rect {
     let one = (f.who.len() == 1).then(|| f.who[0]);
     let left = one.and_then(Account::left);
     if th.shape.scene != SceneKind::None {
-        let v = scene::View { left: left.unwrap_or(70.0) / 100.0, burn: 0.45, at: app.sky(at), t: app.clock, grey: false, seed: 5 };
+        let v = scene::View { left: left.unwrap_or(70.0) / 100.0, burn: 0.45, at: app.sky(at), t: app.clock, worked: 0.45 * app.clock, grey: false, seed: 5 };
         scene::paint(&p, band, &th, &v);
     } else {
         p.rect_filled(band, 0.0, *k.accent);

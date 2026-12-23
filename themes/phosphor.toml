@@ -1,0 +1,47 @@
+# A computer room from 1983: green and amber on black.
+base = "desk"
+name = "Phosphor"
+about = "A 1983 computer room in glowing green and amber."
+dark = true
+
+[colors]
+ground = "#050a06"
+panel = "#0b140d"
+raised = "#102015"
+line = "#2a6a3c"
+ink = "#b6ffc4"
+soft = "#7fe09a"
+faint = "#5fb878"
+accent = "#ffb430"
+on_accent = "#201200"
+plenty = "#6ff0d0"
+steady = "#6dff8a"
+tight = "#ffc040"
+critical = "#ff7a5c"
+stale = "#6a8a70"
+session = "#e0c0ff"
+bars = "#1f5a30"
+claude = "#ffa860"
+openai = "#6dff8a"
+gemini = "#b8b4ff"
+devin = "#6fe0f0"
+
+[shape]
+radius = 0.0
+border = 1.0
+chart = "hatch"
+
+[scene]
+day_top = "#0f3a1e"
+day_low = "#2f8a4a"
+dusk_top = "#0c2a18"
+dusk_low = "#8a6a1c"
+night_top = "#030805"
+night_low = "#0f3a1e"
+far = "#0a1a0f"
+near = "#1d4a2a"
+fill = "#5dff8a"
+deep = "#041008"
+craft = "#a8f0b8"
+trim = "#2a5a38"
+glow = "#ffb430"

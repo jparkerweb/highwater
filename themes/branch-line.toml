@@ -1,0 +1,57 @@
+# A branch line. The coal on the wagon goes as the allowance does; the train runs with the work.
+base = "tide-table"
+name = "Branch Line"
+about = "A blue steam engine in rolling country, whose coal runs low as you go."
+dark = false
+
+[colors]
+ground = "#e8eadf"
+panel = "#fbfcf7"
+raised = "#eef0e4"
+line = "#8b917c"
+ink = "#17241c"
+soft = "#35453a"
+faint = "#52604f"
+accent = "#1f6b49"
+on_accent = "#ffffff"
+plenty = "#2d6a8a"
+steady = "#3f7a3a"
+tight = "#8a5a00"
+critical = "#b3261e"
+stale = "#6c7066"
+session = "#7d3f8a"
+bars = "#c3cbb3"
+claude = "#b4552d"
+openai = "#1f7a5c"
+gemini = "#5b4fb0"
+devin = "#1f6f8a"
+
+[type]
+body = "Archivo"
+bold = "Archivo Bold"
+figures = "Dela"
+aside = "Archivo Italic"
+size = 1.0
+
+[shape]
+radius = 8.0
+border = 0.0
+gauge = "logs"
+chart = "fade"
+marks = "letters"
+scene = "branch"
+
+[scene]
+day_top = "#a9d0e6"
+day_low = "#e9f1dc"
+dusk_top = "#6f6a9c"
+dusk_low = "#f2b285"
+night_top = "#111a2e"
+night_low = "#2b3d55"
+far = "#a9c69a"
+near = "#79a463"
+fill = "#1f5fb0"
+deep = "#1d2420"
+craft = "#f4f4ee"
+trim = "#9a2f24"
+glow = "#ffd96b"

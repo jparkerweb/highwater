@@ -4,6 +4,24 @@ All notable changes to Highwater are listed here, newest first.
 
 <!-- Each entry starts `## vX.Y.Z (YYYY-MM-DD)`, with sections in the order Added, Changed, Fixed. The top entry becomes the GitHub release notes, and its version must match Cargo.toml and version.json. -->
 
+## v0.4.0 (2026-12-22)
+
+### Added
+
+- **Two train themes**: Branch Line (a blue steam engine in rolling country) and Hill Express (a black express under snowy peaks). The coal stacked on the wagon is what's left, a lump for every 10%. Idle, the train stands with a wisp of smoke; busy, it races along with a long plume, wind and dust behind it. Pick them in Settings → Look and themes, or use `scene = "branch"` or `"express"` in your own.
+- **A race car theme**: a racer on a circuit, with ten fuel cells along its side for what's left. Idle, it sits on the track; busy, the grandstands rush by and flames come out of the back. Use `scene = "race"` in your own.
+- **Light, dark and creative versions of every theme**: all seven pictures, and the plain Clear View, now come in all three, for 24 built-in themes. Settings → Look and themes shows them one picture to a row, with your own themes below.
+- **Hide a card that can't be read**: if Highwater tried an account and has nothing to show for it, its card now has a Hide link. It does the same as Forget in Settings → Accounts, where you can restore it.
+
+### Changed
+
+- **The Kitchen theme is gone**, replaced by the trains. If you had picked it, Highwater goes back to Tide Table. A theme of your own that used `scene = "kitchen"` or `base = "kitchen"` needs a new one before it will load.
+- **Help for Claude Desktop users**: if you have Claude Desktop but not Claude Code, Highwater now lists your Claude account and tells you to install Claude Code and sign in to see your allowance. Before, it could leave Claude out, or only say that Claude Code wasn't installed. Cards with no reading, and Settings → Accounts, now also say that an account's command line tool must be installed, and that the desktop app alone isn't enough.
+
+### Fixed
+
+- **Pictures suddenly racing**: every so often a card's or monitor's picture, such as the boat on the harbour, rushed for a second or two, and more wildly the longer Highwater had been open. It now speeds up and slows down smoothly as your agents get busier or quieter.
+
 ## v0.3.0 (2026-12-22)
 
 ### Added

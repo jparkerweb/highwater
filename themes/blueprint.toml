@@ -1,0 +1,31 @@
+# Clear View drawn up as a blueprint: white lines on drafting blue.
+base = "clear-view"
+name = "Blueprint"
+about = "White lines on drafting blue, very legible type, no scenery."
+dark = true
+
+[colors]
+ground = "#0b3a82"
+panel = "#10489c"
+raised = "#1553b0"
+line = "#9cc4ff"
+ink = "#ffffff"
+soft = "#dbe8ff"
+faint = "#c0d6fa"
+accent = "#ffe14a"
+on_accent = "#1a1a00"
+plenty = "#a8e4ff"
+steady = "#b8f5a8"
+tight = "#ffd060"
+critical = "#ffc0b4"
+stale = "#b4c4e0"
+session = "#ffc8f0"
+bars = "#4a7fd0"
+claude = "#ffc09a"
+openai = "#a0f0cc"
+gemini = "#d0c8ff"
+devin = "#a8e8ff"
+
+[shape]
+radius = 0.0
+chart = "hatch"

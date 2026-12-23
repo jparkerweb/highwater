@@ -145,22 +145,40 @@ fn look(ui: &mut Ui, app: &mut App) {
         app.set.night = false;
     }
     ui.add_space(8.0);
-    let current = if app.set.night { app.cfg.night_theme.clone() } else { app.cfg.day_theme.clone() };
+    // The theme in use: a saved one that has gone falls back, and its stand-in is the one marked.
+    let saved = if app.set.night { &app.cfg.night_theme } else { &app.cfg.day_theme };
+    let current = app.shelf.get(saved).id.clone();
+    // One picture to a row: light, dark, creative. The person's own come after, three to a row.
     let list = app.shelf.all.clone();
+    let find = |id: &str| list.iter().find(|t| t.id == id);
+    let own: Vec<_> = list.iter().filter(|t| !theme::FAMILIES.iter().any(|(_, ids)| ids.contains(&t.id.as_str()))).map(Some).collect();
+    let mut rows: Vec<(&str, Vec<_>)> = theme::FAMILIES.iter().map(|(name, ids)| (*name, ids.iter().map(|id| find(id)).collect())).collect();
+    rows.extend(own.chunks(3).enumerate().map(|(i, c)| (if i == 0 { "Your own" } else { "" }, c.to_vec())));
     let gap = 10.0;
-    let cols = ((ui.available_width() + gap) / 230.0).floor().max(1.0);
-    let w = (ui.available_width() - gap * (cols - 1.0)) / cols;
+    let w = (ui.available_width() - gap * 2.0) / 3.0;
     let mut take = None;
-    for row in list.chunks(cols as usize) {
+    let (heads, _) = ui.allocate_exact_size(vec2(ui.available_width(), 18.0), Sense::hover());
+    for (i, what) in ["Light", "Dark", "Creative"].into_iter().enumerate() {
+        text(ui.painter(), pos2(heads.left() + (w + gap) * i as f32, heads.center().y), Align2::LEFT_CENTER, what, th.body(13.0), *k.faint);
+    }
+    for (name, row) in rows {
+        if !name.is_empty() {
+            label(ui, name, th.bold(15.0), *k.ink);
+        }
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = gap;
             for t in row {
-                if swatch_card(ui, app, &th, t, w, t.id == current) {
-                    take = Some(t.id.clone());
+                match t {
+                    Some(t) if swatch_card(ui, app, &th, t, w, t.id == current) => take = Some(t.id.clone()),
+                    Some(_) => {}
+                    // A built-in theme replaced by a broken file leaves its place empty.
+                    None => {
+                        ui.allocate_exact_size(vec2(w, 150.0), Sense::hover());
+                    }
                 }
             }
         });
-        ui.add_space(4.0);
+        ui.add_space(8.0);
     }
     if let Some(id) = take {
         let slot = if app.set.night { &mut app.cfg.night_theme } else { &mut app.cfg.day_theme };
@@ -319,7 +337,7 @@ fn swatch_card(ui: &mut Ui, app: &App, now_th: &Theme, t: &Theme, w: f32, on: bo
     } else {
         // Always at mid-morning here, so themes can be compared at any hour.
         let hour = day_start(crate::model::now()) + if t.dark { 17 * HOUR } else { 10 * HOUR };
-        let v = scene::View { left: 0.66, burn: 0.35, at: hour, t: app.clock * 0.6, grey: false, seed: 4 };
+        let v = scene::View { left: 0.66, burn: 0.35, at: hour, t: app.clock * 0.6, worked: 0.35 * app.clock * 0.6, grey: false, seed: 4 };
         scene::paint(&p, pic, t, &v);
     }
     let y = pic.bottom() + 9.0;
@@ -372,9 +390,10 @@ fn editor(ui: &mut Ui, app: &mut App, chosen: &Theme) {
         row(ui, "Scene");
         let scenes = [
             (SceneKind::Harbour, "Harbour"), (SceneKind::Campfire, "Campfire"), (SceneKind::Garden, "Garden"),
-            (SceneKind::Desk, "Desk"), (SceneKind::Kitchen, "Kitchen"), (SceneKind::None, "None"),
+            (SceneKind::Desk, "Desk"), (SceneKind::Branch, "Branch line"), (SceneKind::Express, "Express"),
+            (SceneKind::Race, "Race car"), (SceneKind::None, "None"),
         ];
-        // Two rows of three, so six choices still fit at the narrowest window.
+        // Rows of three, so every choice still fits at the narrowest window.
         ui.vertical(|ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
             for half in scenes.chunks(3) {
@@ -448,6 +467,14 @@ fn accounts(ui: &mut Ui, app: &mut App, s: &Snapshot) {
     let th = app.th.clone();
     let k = &th.colors;
     head(ui, &th, "Arrange your accounts", "Rename them, change their order, or forget one you don't need. Emoji are welcome.");
+    para(
+        ui,
+        "To measure an account's usage, its command line tool must be installed and signed in: Claude Code, the Codex CLI, \
+         the Antigravity CLI (agy) or the Devin CLI. The desktop app alone, such as Claude Desktop, isn't enough.",
+        th.body(14.0),
+        *k.soft,
+    );
+    ui.add_space(10.0);
     if s.sample {
         para(ui, "You're looking at sample data. Turn it off to see your own accounts.", th.body(14.0), *k.tight);
         if button(ui, &th, "Use my own accounts", true).clicked() {

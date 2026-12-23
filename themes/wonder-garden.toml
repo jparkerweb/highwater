@@ -1,0 +1,45 @@
+# A garden from a storybook: pink skies, teal hedges and a barrel of something fizzy.
+base = "garden"
+name = "Wonder Garden"
+about = "A storybook garden with pink skies and a barrel of something fizzy."
+dark = false
+
+[colors]
+ground = "#d9d2ff"
+panel = "#fcfaff"
+raised = "#ffe1f3"
+line = "#8a6fd0"
+ink = "#2a1656"
+soft = "#4b3778"
+faint = "#64508f"
+accent = "#b01786"
+on_accent = "#ffffff"
+plenty = "#0a66a8"
+steady = "#0f7358"
+tight = "#8f5400"
+critical = "#b81440"
+stale = "#716a85"
+session = "#7a2fc0"
+bars = "#c3b0f5"
+claude = "#b4552d"
+openai = "#1f7a5c"
+gemini = "#5b4fb0"
+devin = "#1f6f8a"
+
+[shape]
+radius = 18.0
+
+[scene]
+day_top = "#ffb3e1"
+day_low = "#fff2c2"
+dusk_top = "#8a5ae0"
+dusk_low = "#ff9e9e"
+night_top = "#22104e"
+night_low = "#6a3ab0"
+far = "#4fc9c0"
+near = "#1f8f9c"
+fill = "#ff8ad0"
+deep = "#b03ac0"
+craft = "#ff5d8f"
+trim = "#5a3a9c"
+glow = "#ffe94d"

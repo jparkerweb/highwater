@@ -88,7 +88,7 @@ fn welcome(ui: &mut Ui, app: &mut App, s: &Snapshot) {
     let wide = ui.available_width().min(620.0);
     if th.shape.scene != SceneKind::None {
         let (r, _) = ui.allocate_exact_size(vec2(wide, 190.0), Sense::hover());
-        let v = scene::View { left: 0.62, burn: 0.35, at: app.sky(now()), t: app.clock, grey: false, seed: 3 };
+        let v = scene::View { left: 0.62, burn: 0.35, at: app.sky(now()), t: app.clock, worked: 0.35 * app.clock, grey: false, seed: 3 };
         scene::paint(ui.painter(), r, &th, &v);
         ui.painter().rect_stroke(r, 0.0, th.edge(), StrokeKind::Inside);
         app.animate(ui.ctx(), true);
@@ -113,7 +113,7 @@ fn welcome(ui: &mut Ui, app: &mut App, s: &Snapshot) {
     para(
         ui,
         "Highwater reads the allowance of tools you're already signed in to: Claude Code, Codex, Antigravity (for Gemini) and the Devin CLI. \
-         Sign in to any of them, then look again.",
+         Sign in to any of them, then look again. A desktop app alone, such as Claude Desktop, isn't enough.",
         th.body(15.0),
         *k.soft,
     );
@@ -245,16 +245,32 @@ fn card(ui: &mut Ui, app: &mut App, s: &Snapshot, a: &Account, at: i64, w: f32, 
 
     let Some(r) = &a.reading else {
         let (title, why, _) = advice(a, at);
+        let mut need = 170.0;
         if s.reading {
             let g = p.layout(WAITING.into(), th.bold(16.0), *k.ink, w - pad * 2.0);
             p.galley(pos2(left, y + 20.0), g, *k.ink);
         } else {
             text(&p, pos2(left, y + 20.0), Align2::LEFT_TOP, title, th.bold(16.0), *k.ink);
             let g = p.layout(why, th.body(14.0), *k.soft, w - pad * 2.0);
+            let mut under = y + 44.0 + g.size().y;
             p.galley(pos2(left, y + 44.0), g, *k.soft);
+            let g = p.layout(a.cfg.provider.needs(), th.aside(13.0), *k.soft, w - pad * 2.0);
+            let note = pos2(left, under + 8.0);
+            under = note.y + g.size().y;
+            p.galley(note, g, *k.soft);
+            need = f32::max(need, under + pad - origin.y);
+            if can_hide(a, s.reading) {
+                // On the floor of the card, where the others have their actions.
+                let floor = (origin.y + tall - 34.0).max(under + 8.0);
+                need = f32::max(need, under + 8.0 + 34.0 - origin.y);
+                let mut bar = ui.new_child(egui::UiBuilder::new().max_rect(Rect::from_min_size(pos2(left, floor), vec2(w - pad * 2.0, 28.0))).layout(egui::Layout::left_to_right(Align::Center)));
+                if link(&mut bar, &th, "Hide").on_hover_text("Forget this account. Restore it in Settings, Accounts.").clicked() {
+                    app.forget(&a.cfg.id);
+                }
+            }
         }
         ui.allocate_rect(frame, Sense::hover());
-        return 170.0;
+        return need;
     };
     let m = &r.main;
 
@@ -263,8 +279,8 @@ fn card(ui: &mut Ui, app: &mut App, s: &Snapshot, a: &Account, at: i64, w: f32, 
         let edge = th.shape.border.max(0.0);
         let high = picture_height(w);
         let r = Rect::from_min_size(pos2(origin.x + edge, y), vec2(w - edge * 2.0, high));
-        let burn = app.burn(s, &a.cfg.id, at);
-        let view = scene::View { left: m.left() / 100.0, burn, at: app.sky(at), t: app.clock, grey: pace == Pace::Unknown, seed: seed(&a.cfg.id) };
+        let (burn, worked) = app.burn(s, &a.cfg.id, at);
+        let view = scene::View { left: m.left() / 100.0, burn, at: app.sky(at), t: app.clock, worked, grey: pace == Pace::Unknown, seed: seed(&a.cfg.id) };
         if ui.is_rect_visible(r) {
             scene::paint(&p, r, &th, &view);
             app.animate(ui.ctx(), burn > 0.05);
@@ -412,6 +428,11 @@ fn card(ui: &mut Ui, app: &mut App, s: &Snapshot, a: &Account, at: i64, w: f32, 
     need
 }
 
+/// Whether a card offers to hide its account: it was read, and there is nothing to show.
+fn can_hide(a: &Account, reading: bool) -> bool {
+    !reading && a.reading.is_none() && a.problem.is_some()
+}
+
 pub fn arrow(ui: &mut Ui, th: &crate::theme::Theme, back: bool, on: bool, name: &str) -> egui::Response {
     let sense = if on { Sense::click() } else { Sense::hover() };
     let (r, resp) = ui.allocate_exact_size(vec2(24.0, 24.0), sense);
@@ -510,7 +531,11 @@ fn list(ui: &mut Ui, app: &mut App, s: &Snapshot, at: i64) {
         if resp.clicked() {
             app.open_details(&a.cfg.id);
         }
-        resp.on_hover_cursor(CursorIcon::PointingHand);
+        let resp = resp.on_hover_cursor(CursorIcon::PointingHand);
+        // A row has no space for the note a blank card carries.
+        if a.reading.is_none() && !s.reading {
+            resp.on_hover_text(a.cfg.provider.needs());
+        }
     }
 }
 
@@ -627,6 +652,15 @@ impl App {
         self.detail.account = Some(id.to_owned());
         self.tab = Tab::Details;
     }
+
+    /// The same as Forget under Settings, Accounts.
+    fn forget(&mut self, id: &str) {
+        let Some(a) = self.cfg.accounts.iter_mut().find(|a| a.id == id) else { return };
+        a.forgotten_at = Some(now());
+        let name = a.name.clone();
+        self.save();
+        self.say(format!("{name} is hidden. Restore it in Settings, Accounts"));
+    }
 }
 
 #[cfg(test)]
@@ -672,6 +706,18 @@ mod tests {
         // Fitting asks with endless room: only a long list is shown as rows.
         assert!(!rows(Layout::Automatic, 6, f32::INFINITY));
         assert!(rows(Layout::Automatic, 7, f32::INFINITY));
+    }
+
+    #[test]
+    fn only_a_card_that_could_not_be_read_offers_to_hide() {
+        let mut s = crate::sample::snapshot(now());
+        let a = &mut s.accounts[0];
+        assert!(!can_hide(a, false), "it has numbers to show");
+        a.reading = None;
+        assert!(!can_hide(a, false), "not tried yet");
+        a.problem = Some("Sign in again".into());
+        assert!(!can_hide(a, true), "being tried again");
+        assert!(can_hide(a, false));
     }
 
     #[test]

@@ -1,0 +1,45 @@
+# The hill express in sugar pink and mint, hauling liquorice.
+base = "hill-express"
+name = "Candy Express"
+about = "A sugar-pink express under lavender peaks, hauling liquorice."
+dark = false
+
+[colors]
+ground = "#ffe3ee"
+panel = "#fffafc"
+raised = "#d8f5ec"
+line = "#d87fa6"
+ink = "#4a1535"
+soft = "#6d3355"
+faint = "#85496b"
+accent = "#c2185b"
+on_accent = "#ffffff"
+plenty = "#0d6a94"
+steady = "#1d7350"
+tight = "#945200"
+critical = "#b8182f"
+stale = "#7d6874"
+session = "#7b3fb0"
+bars = "#f7b5cf"
+claude = "#b4552d"
+openai = "#1f7a5c"
+gemini = "#5b4fb0"
+devin = "#1f6f8a"
+
+[shape]
+radius = 14.0
+
+[scene]
+day_top = "#8fdcec"
+day_low = "#fff0f6"
+dusk_top = "#b79af0"
+dusk_low = "#ffc0a8"
+night_top = "#3a1f5c"
+night_low = "#8a55a8"
+far = "#c0abee"
+near = "#86dcc0"
+fill = "#ff7eb0"
+deep = "#7a2a5c"
+craft = "#ffffff"
+trim = "#1fa796"
+glow = "#ffe066"

@@ -192,7 +192,7 @@ pub struct App {
     pub clock: f32,
     ticked: Instant,
     checked: Instant,
-    burns: HashMap<String, (f32, f32)>,
+    burns: HashMap<String, (f32, f32, f32)>,
     shot: Option<Shot>,
     start: Start,
     leaving: bool,
@@ -313,17 +313,19 @@ impl App {
         ctx.request_repaint_after(Duration::from_millis(ms));
     }
 
-    /// How busy an account's agents were in the last 20 minutes, from 0 to 1, eased.
-    pub fn burn(&mut self, s: &Snapshot, id: &str, at: i64) -> f32 {
+    /// How busy an account's agents were in the last 20 minutes, from 0 to 1, eased,
+    /// and that added up over the animation's seconds (see `scene::View::worked`).
+    pub fn burn(&mut self, s: &Snapshot, id: &str, at: i64) -> (f32, f32) {
         let me = s.activity.id(id);
         let n: u64 = s.activity.between(at - 1200, at).iter().filter(|b| Some(b.key.account) == me).map(|b| b.t.all()).sum();
         // Ten thousand tokens barely stir the water; thirty million is flat out.
         let want = if n < 1000 { 0.0 } else { (((n as f32).log10() - 4.0) / 3.5).clamp(0.04, 1.0) };
-        let slot = self.burns.entry(id.to_owned()).or_insert((want, self.clock));
+        let slot = self.burns.entry(id.to_owned()).or_insert((want, self.clock, 0.0));
         let dt = (self.clock - slot.1).clamp(0.0, 0.2);
         slot.0 += (want - slot.0) * (dt * 1.5).min(1.0);
         slot.1 = self.clock;
-        slot.0
+        slot.2 += slot.0 * dt;
+        (slot.0, slot.2)
     }
 
     fn pick_theme(&mut self, ctx: &egui::Context) {

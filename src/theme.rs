@@ -12,12 +12,39 @@ use std::time::SystemTime;
 const BUILT_IN: &[(&str, &str)] = &[
     ("tide-table", include_str!("../themes/tide-table.toml")),
     ("night-watch", include_str!("../themes/night-watch.toml")),
-    ("campfire", include_str!("../themes/campfire.toml")),
-    ("garden", include_str!("../themes/garden.toml")),
-    ("desk", include_str!("../themes/desk.toml")),
-    ("kitchen", include_str!("../themes/kitchen.toml")),
     ("two-ink", include_str!("../themes/two-ink.toml")),
+    ("campfire-day", include_str!("../themes/campfire-day.toml")),
+    ("campfire", include_str!("../themes/campfire.toml")),
+    ("witchfire", include_str!("../themes/witchfire.toml")),
+    ("hill-express", include_str!("../themes/hill-express.toml")),
+    ("hill-express-night", include_str!("../themes/hill-express-night.toml")),
+    ("candy-express", include_str!("../themes/candy-express.toml")),
+    ("branch-line", include_str!("../themes/branch-line.toml")),
+    ("branch-line-night", include_str!("../themes/branch-line-night.toml")),
+    ("travel-poster", include_str!("../themes/travel-poster.toml")),
+    ("garden", include_str!("../themes/garden.toml")),
+    ("moonlit-garden", include_str!("../themes/moonlit-garden.toml")),
+    ("wonder-garden", include_str!("../themes/wonder-garden.toml")),
+    ("desk-day", include_str!("../themes/desk-day.toml")),
+    ("desk", include_str!("../themes/desk.toml")),
+    ("phosphor", include_str!("../themes/phosphor.toml")),
+    ("race-day", include_str!("../themes/race-day.toml")),
+    ("night-race", include_str!("../themes/night-race.toml")),
+    ("neon-circuit", include_str!("../themes/neon-circuit.toml")),
     ("clear-view", include_str!("../themes/clear-view.toml")),
+    ("clear-view-dark", include_str!("../themes/clear-view-dark.toml")),
+    ("blueprint", include_str!("../themes/blueprint.toml")),
+];
+/// The built-in themes as Settings lays them out: one picture to a row, in light, dark and creative colours.
+pub const FAMILIES: [(&str, [&str; 3]); 8] = [
+    ("Harbour", ["tide-table", "night-watch", "two-ink"]),
+    ("Campfire", ["campfire-day", "campfire", "witchfire"]),
+    ("Hill Express", ["hill-express", "hill-express-night", "candy-express"]),
+    ("Branch Line", ["branch-line", "branch-line-night", "travel-poster"]),
+    ("Garden", ["garden", "moonlit-garden", "wonder-garden"]),
+    ("Computer Desk", ["desk-day", "desk", "phosphor"]),
+    ("Race Car", ["race-day", "night-race", "neon-circuit"]),
+    ("Plain", ["clear-view", "clear-view-dark", "blueprint"]),
 ];
 pub const FALLBACK: &str = "tide-table";
 
@@ -131,7 +158,9 @@ pub enum SceneKind {
     Campfire,
     Garden,
     Desk,
-    Kitchen,
+    Branch,
+    Express,
+    Race,
     None,
 }
 
@@ -496,6 +525,29 @@ mod tests {
                 assert!(r >= 4.5, "{}: {what} has contrast {r:.2}", t.name);
             }
         }
+    }
+
+    #[test]
+    fn every_family_has_a_light_a_dark_and_a_creative_theme_of_one_picture() {
+        let laid: Vec<&str> = FAMILIES.iter().flat_map(|(_, ids)| *ids).collect();
+        assert_eq!(laid, BUILT_IN.iter().map(|(id, _)| *id).collect::<Vec<_>>(), "Settings shows every built-in theme once");
+        let texts: BTreeMap<String, (String, Option<PathBuf>)> =
+            BUILT_IN.iter().map(|(i, t)| (i.to_string(), (t.to_string(), None))).collect();
+        let mut names = std::collections::BTreeSet::new();
+        for (family, ids) in FAMILIES {
+            let [light, dark, creative] = ids.map(|id| Theme::deserialize(build(id, &texts, 0).unwrap()).unwrap());
+            assert!(!light.dark && dark.dark, "{family}");
+            assert!(light.shape.scene == dark.shape.scene && dark.shape.scene == creative.shape.scene, "{family}");
+            assert!(creative.colors != light.colors && creative.colors != dark.colors, "{family}");
+            names.extend([light.name, dark.name, creative.name]);
+        }
+        assert_eq!(names.len(), BUILT_IN.len(), "every name is its own");
+    }
+
+    #[test]
+    fn a_theme_that_has_gone_falls_back() {
+        // Kitchen was built in once.
+        assert_eq!(Shelf::load().get("kitchen").id, FALLBACK);
     }
 
     #[test]
