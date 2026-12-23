@@ -88,7 +88,7 @@ fn welcome(ui: &mut Ui, app: &mut App, s: &Snapshot) {
     let wide = ui.available_width().min(620.0);
     if th.shape.scene != SceneKind::None {
         let (r, _) = ui.allocate_exact_size(vec2(wide, 190.0), Sense::hover());
-        let v = scene::View { left: 0.62, burn: 0.35, at: app.sky(now()), t: app.clock, grey: false, seed: 3 };
+        let v = scene::View { left: 0.62, burn: 0.35, at: app.sky(now()), t: app.clock, worked: 0.35 * app.clock, grey: false, seed: 3 };
         scene::paint(ui.painter(), r, &th, &v);
         ui.painter().rect_stroke(r, 0.0, th.edge(), StrokeKind::Inside);
         app.animate(ui.ctx(), true);
@@ -263,8 +263,8 @@ fn card(ui: &mut Ui, app: &mut App, s: &Snapshot, a: &Account, at: i64, w: f32, 
         let edge = th.shape.border.max(0.0);
         let high = picture_height(w);
         let r = Rect::from_min_size(pos2(origin.x + edge, y), vec2(w - edge * 2.0, high));
-        let burn = app.burn(s, &a.cfg.id, at);
-        let view = scene::View { left: m.left() / 100.0, burn, at: app.sky(at), t: app.clock, grey: pace == Pace::Unknown, seed: seed(&a.cfg.id) };
+        let (burn, worked) = app.burn(s, &a.cfg.id, at);
+        let view = scene::View { left: m.left() / 100.0, burn, at: app.sky(at), t: app.clock, worked, grey: pace == Pace::Unknown, seed: seed(&a.cfg.id) };
         if ui.is_rect_visible(r) {
             scene::paint(&p, r, &th, &view);
             app.animate(ui.ctx(), burn > 0.05);

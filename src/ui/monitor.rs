@@ -274,9 +274,9 @@ fn body(ui: &mut Ui, app: &mut App, s: &Snapshot, a: &Account, m: &MonitorCfg) -
     };
     match m.view {
         MonitorView::Scene if th.shape.scene != SceneKind::None => {
-            let burn = app.burn(s, &a.cfg.id, at);
+            let (burn, worked) = app.burn(s, &a.cfg.id, at);
             let v = scene::View {
-                left: a.left().unwrap_or(0.0) / 100.0, burn, at: app.sky(at), t: app.clock, grey: pace == Pace::Unknown, seed: super::now::seed(&a.cfg.id),
+                left: a.left().unwrap_or(0.0) / 100.0, burn, at: app.sky(at), t: app.clock, worked, grey: pace == Pace::Unknown, seed: super::now::seed(&a.cfg.id),
             };
             scene::paint(&p, stage, &th, &v);
             app.animate(&ctx, burn > 0.05);

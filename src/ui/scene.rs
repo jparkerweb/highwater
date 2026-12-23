@@ -16,6 +16,9 @@ pub struct View {
     pub at: i64,
     /// Seconds of animation.
     pub t: f32,
+    /// `burn` added up over those seconds. Anything that moves faster with the work runs on
+    /// this: `t` times a speed that changes would leap, further the longer the app has run.
+    pub worked: f32,
     /// Not live: calm and washed out.
     pub grey: bool,
     pub seed: u32,
@@ -177,11 +180,11 @@ fn harbour(p: &Painter, r: Rect, th: &Theme, v: &View, dim: &dyn Fn(Color32) -> 
     }
 
     let swell = h * (0.008 + 0.04 * v.burn);
-    let speed = 0.7 + 1.9 * v.burn;
+    let travel = 0.7 * v.t + 1.9 * v.worked;
     let wave = |x: f32, k: f32| {
         let u = (x - r.left()) / 46.0;
         level + k * h * 0.045
-            + swell * ((u * 2.1 + v.t * speed + k * 1.7).sin() + 0.5 * (u * 3.7 - v.t * speed * 0.7 + seed + k).sin())
+            + swell * ((u * 2.1 + travel + k * 1.7).sin() + 0.5 * (u * 3.7 - travel * 0.7 + seed + k).sin())
     };
     let line = |k: f32| -> Vec<Pos2> {
         let n = (w / 5.0) as usize + 1;
@@ -317,10 +320,10 @@ fn campfire(p: &Painter, r: Rect, th: &Theme, v: &View, dim: &dyn Fn(Color32) ->
     if !v.grey {
         for (k, color, tip) in [(1.0, *s.deep, *s.deep), (0.74, *s.fill, *s.fill), (0.44, *s.glow, *s.craft)] {
             let tip = if k < 0.5 { *s.glow } else { tip };
-            flame(p, hearth, base * k, tall * k, v.t * (1.6 + live), seed + k * 5.0, color, tip);
+            flame(p, hearth, base * k, tall * k, 1.6 * v.t + v.worked, seed + k * 5.0, color, tip);
         }
         for i in 0..(2.0 + 9.0 * live) as i32 {
-            let age = (v.t * (0.25 + 0.3 * live) + i as f32 * 0.618).fract();
+            let age = (0.25 * v.t + 0.3 * v.worked + i as f32 * 0.618).fract();
             let x = hearth.x + ((i as f32 * 2.4).sin() * base + (v.t * 2.0 + i as f32 * 1.7).sin() * 5.0) * (0.4 + age);
             p.circle_filled(pos2(x, hearth.y - tall * 0.6 - age * h * 0.6), 1.3, fade(*s.glow, 1.0 - age));
         }
@@ -361,7 +364,7 @@ fn garden(p: &Painter, r: Rect, th: &Theme, v: &View, dim: &dyn Fn(Color32) -> C
     p.rect_filled(barrel, round, dim(*s.trim));
     let inside = barrel.shrink2(vec2(bw * 0.14, bh * 0.06));
     p.rect_filled(inside, 0.0, dim(mix(*s.trim, *s.night_top, 0.55)));
-    let ripple = if v.grey { 0.0 } else { (v.t * (1.0 + 2.0 * v.burn)).sin() * h * 0.006 * (0.3 + v.burn) };
+    let ripple = if v.grey { 0.0 } else { (v.t + 2.0 * v.worked).sin() * h * 0.006 * (0.3 + v.burn) };
     let level = (inside.bottom() - inside.height() * v.left.clamp(0.0, 1.0) + ripple).clamp(inside.top(), inside.bottom());
     if level < inside.bottom() - 0.5 {
         gradient(p, Rect::from_min_max(pos2(inside.left(), level), inside.max), dim(*s.fill), dim(*s.deep));
@@ -376,13 +379,13 @@ fn garden(p: &Painter, r: Rect, th: &Theme, v: &View, dim: &dyn Fn(Color32) -> C
     let bed = (barrel.right() + w * 0.05, r.right() - w * 0.04);
     let step = (h * 0.26).clamp(9.0, 24.0);
     let count = ((bed.1 - bed.0) / step).max(1.0) as u32;
-    let sway_speed = 0.6 + 1.6 * v.burn;
+    let swayed = 0.6 * v.t + 1.6 * v.worked;
     let petals = [*s.glow, *s.craft, mix(*s.glow, *s.craft, 0.5)];
     for i in 0..count {
         let k = hash(i, v.seed);
         let x = bed.0 + (i as f32 + 0.5) * (bed.1 - bed.0) / count as f32;
         let tall = h * (0.16 + 0.2 * k);
-        let sway = if v.grey { 0.0 } else { (v.t * sway_speed + k * 9.0).sin() * (1.0 + 3.0 * v.burn) };
+        let sway = if v.grey { 0.0 } else { (swayed + k * 9.0).sin() * (1.0 + 3.0 * v.burn) };
         let head = pos2(x + sway, ground + h * 0.04 - tall);
         p.line_segment([pos2(x, ground + h * 0.05), head], Stroke::new((h * 0.012).max(1.0), dim(*s.near)));
         p.circle_filled(pos2(x + sway * 0.4, ground - tall * 0.4), (h * 0.03).max(1.0), dim(mix(*s.near, *s.far, 0.3)));
@@ -399,20 +402,20 @@ fn garden(p: &Painter, r: Rect, th: &Theme, v: &View, dim: &dyn Fn(Color32) -> C
     }
     let mid = (bed.0 + bed.1) / 2.0;
     let half = (bed.1 - bed.0) / 2.0;
-    let speed = 0.5 + 2.0 * v.burn;
+    let flown = 0.5 * v.t + 2.0 * v.worked;
     let size = (h * 0.02).clamp(1.2, 4.0);
     if night > 0.4 {
         // Fireflies after dark.
         for i in 0..(2.0 + 6.0 * v.burn) as u32 {
             let k = hash(i + 7, v.seed);
-            let at = pos2(mid + half * (v.t * speed * 0.3 + k * 9.0).sin(), ground - h * (0.25 + 0.2 * (v.t * 0.4 + k * 5.0).sin()));
+            let at = pos2(mid + half * (flown * 0.3 + k * 9.0).sin(), ground - h * (0.25 + 0.2 * (v.t * 0.4 + k * 5.0).sin()));
             p.circle_filled(at, size, fade(*s.glow, 0.4 + 0.6 * (v.t * 2.0 + k * 7.0).sin().abs()));
         }
     } else {
         // Bees: one dozing about when quiet, a busy swarm when the agents are working.
         for i in 0..(1.0 + 7.0 * v.burn).round() as u32 {
             let k = hash(i + 3, v.seed);
-            let a = v.t * speed + k * TAU;
+            let a = flown + k * TAU;
             let at = pos2(mid + half * 0.9 * (a * 0.7).sin(), ground - h * (0.32 + 0.12 * (a * 1.3 + k).sin()));
             p.circle_filled(at - vec2(0.0, size), size * 0.8, fade(Color32::WHITE, 0.7));
             p.add(Shape::ellipse_filled(at, vec2(size * 1.4, size), dim(*s.glow)));
@@ -455,9 +458,9 @@ fn steam(p: &Painter, foot: Pos2, tall: f32, wide: f32, v: &View, c: Color32) {
         return;
     }
     let wisps = (1.0 + 3.0 * v.burn).round() as u32;
-    let speed = 0.25 + 0.9 * v.burn;
+    let risen = 0.25 * v.t + 0.9 * v.worked;
     for i in 0..wisps {
-        let age = (v.t * speed + i as f32 / wisps as f32).fract();
+        let age = (risen + i as f32 / wisps as f32).fract();
         let pts: Vec<Pos2> = (0..=8)
             .map(|j| {
                 let u = j as f32 / 8.0;
@@ -518,7 +521,7 @@ fn desk(p: &Painter, r: Rect, th: &Theme, v: &View, dim: &dyn Fn(Color32) -> Col
     p.rect_filled(screen, 0.0, glass);
     let code = p.with_clip_rect(p.clip_rect().intersect(screen.shrink(sh * 0.06)));
     let row = (sh / 8.0).max(1.0);
-    let scroll = if v.grey { 0.0 } else { v.t * (0.3 + 5.0 * v.burn) };
+    let scroll = if v.grey { 0.0 } else { 0.3 * v.t + 5.0 * v.worked };
     let first = scroll.floor() as i64;
     let inks = [*s.fill, *s.glow, *s.craft].map(|c| if v.grey { dim(c) } else { c });
     // New lines come in at the bottom and the rest move up, like a terminal.
@@ -673,7 +676,7 @@ fn kitchen(p: &Painter, r: Rect, th: &Theme, v: &View, dim: &dyn Fn(Color32) -> 
         for i in 0..5 {
             let at = pos2(pot.left() + pw * (0.15 + 0.175 * i as f32), stove.top());
             let tall = h * 0.035 * live * (1.0 + 0.3 * (v.t * 6.0 + i as f32 * 1.3).sin());
-            flame(p, at, pw * 0.05, tall, v.t * (1.6 + v.burn), i as f32, *s.fill, *s.glow);
+            flame(p, at, pw * 0.05, tall, 1.6 * v.t + v.worked, i as f32, *s.fill, *s.glow);
         }
     }
     p.rect_filled(pot, pw * 0.08, dim(*s.craft));
@@ -687,9 +690,9 @@ fn kitchen(p: &Painter, r: Rect, th: &Theme, v: &View, dim: &dyn Fn(Color32) -> 
     p.rect_filled(lid, lid.height() * 0.5, dim(mix(*s.craft, *s.near, 0.15)));
     p.circle_filled(lid.center_top(), (h * 0.015).max(0.8), dim(*s.near));
     if !v.grey {
-        let speed = 0.4 + 2.0 * v.burn;
+        let boiled = 0.4 * v.t + 2.0 * v.worked;
         for i in 0..(1.0 + 6.0 * v.burn).round() as u32 {
-            let age = (v.t * speed + hash(i, 33)).fract();
+            let age = (boiled + hash(i, 33)).fract();
             let x = pot.left() + pw * (0.1 + 0.8 * hash(i, 34));
             p.circle_stroke(pos2(x, lid.top() - age * h * 0.06), (h * 0.012).max(0.7) * (1.0 + age), Stroke::new(1.0, fade(mix(*s.day_low, Color32::WHITE, 0.6), 1.0 - age)));
         }
@@ -756,6 +759,26 @@ mod tests {
         out.shapes.into_iter().map(|c| c.shape).collect()
     }
 
+    /// Hours in, a little more work must nudge the picture, not fling it on.
+    #[test]
+    fn a_change_of_pace_does_not_leap() {
+        let shelf = crate::theme::Shelf::load();
+        let noon = crate::model::day_start(crate::model::now()) + 12 * HOUR;
+        let r = Rect::from_min_size(pos2(30.0, 40.0), vec2(320.0, 96.0));
+        for kind in [SceneKind::Harbour, SceneKind::Campfire, SceneKind::Garden, SceneKind::Desk, SceneKind::Kitchen] {
+            let mut th = (*shelf.get("tide-table")).clone();
+            th.shape.scene = kind;
+            let at = |burn: f32| {
+                let v = View { left: 0.6, burn, at: noon, t: 36_000.0, worked: 9_000.0, grey: false, seed: 4 };
+                drawn(&th, r, &v).iter().flat_map(points).collect::<Vec<_>>()
+            };
+            let (before, after) = (at(0.35), at(0.351));
+            assert_eq!(before.len(), after.len(), "{kind:?}");
+            let far = before.iter().zip(&after).map(|(a, b)| a.distance(*b)).fold(0.0, f32::max);
+            assert!(far < 1.0, "{kind:?} jumps {far} points");
+        }
+    }
+
     #[test]
     fn every_scene_draws_cleanly_at_any_size_and_state() {
         let shelf = crate::theme::Shelf::load();
@@ -774,7 +797,7 @@ mod tests {
                         (1.0, 0.0, noon, false), (0.0, 1.0, noon, false), (0.5, 0.35, noon - 12 * HOUR, false),
                         (0.03, 0.7, noon + 7 * HOUR, false), (0.66, 0.9, noon, true),
                     ] {
-                        let v = View { left, burn, at, t: 3.7, grey, seed: 4 };
+                        let v = View { left, burn, at, t: 3.7, worked: 3.7 * burn, grey, seed: 4 };
                         let shapes = drawn(&th, r, &v);
                         let what = format!("{kind:?} on {base} at {size:?}, left {left}, burn {burn}");
                         assert!(shapes.len() > drawn(&sky, r, &v).len() + 3, "{what} draws nothing past the sky");
@@ -787,17 +810,17 @@ mod tests {
                 // A box with no room draws no scene over the sky, and neither hangs nor panics.
                 for size in [vec2(0.0, 0.0), vec2(100.0, 0.0), vec2(0.0, 50.0), vec2(100.0, -5.0)] {
                     let r = Rect::from_min_size(pos2(30.0, 40.0), size);
-                    let v = View { left: 0.5, burn: 0.5, at: noon, t: 1.0, grey: false, seed: 4 };
+                    let v = View { left: 0.5, burn: 0.5, at: noon, t: 1.0, worked: 0.5, grey: false, seed: 4 };
                     assert_eq!(drawn(&th, r, &v).len(), drawn(&sky, r, &v).len(), "{kind:?} on {base} draws into a {size:?} box");
                 }
                 // What's left and how busy both show in the picture.
                 let r = Rect::from_min_size(pos2(30.0, 40.0), vec2(320.0, 96.0));
-                let at = |left: f32, burn: f32| drawn(&th, r, &View { left, burn, at: noon, t: 3.7, grey: false, seed: 4 });
+                let at = |left: f32, burn: f32| drawn(&th, r, &View { left, burn, at: noon, t: 3.7, worked: 3.7 * burn, grey: false, seed: 4 });
                 assert!(at(1.0, 0.3) != at(0.2, 0.3), "{kind:?} on {base} looks the same full and nearly empty");
                 assert!(at(0.6, 0.0) != at(0.6, 1.0), "{kind:?} on {base} looks the same idle and flat out");
                 // Not live: the new scenes stand still, whatever the clock or the work.
                 if matches!(kind, SceneKind::Garden | SceneKind::Desk | SceneKind::Kitchen) {
-                    let still = |t: f32, burn: f32| drawn(&th, r, &View { left: 0.6, burn, at: noon, t, grey: true, seed: 4 });
+                    let still = |t: f32, burn: f32| drawn(&th, r, &View { left: 0.6, burn, at: noon, t, worked: t * burn, grey: true, seed: 4 });
                     assert!(still(1.0, 0.0) == still(9.0, 0.0), "{kind:?} on {base} moves while greyed");
                     assert!(still(1.0, 0.0) == still(1.0, 1.0), "{kind:?} on {base} follows the work while greyed");
                 }

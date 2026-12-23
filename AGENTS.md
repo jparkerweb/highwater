@@ -63,3 +63,5 @@ When you make a mistake, get corrected, or discover something about this codebas
 
 ## Failure log
 
+- In the scene pictures, never multiply `View::t` by a speed that depends on `burn` (the picture leaps); use `a * v.t + b * v.worked`.
+

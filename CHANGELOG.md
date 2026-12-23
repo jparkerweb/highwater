@@ -10,6 +10,10 @@ All notable changes to Highwater are listed here, newest first.
 
 - **Help for Claude Desktop users**: if you have Claude Desktop but not Claude Code, Highwater now lists your Claude account and tells you to install Claude Code and sign in to see your allowance. Before, it could leave Claude out, or only say that Claude Code wasn't installed.
 
+### Fixed
+
+- **Pictures suddenly racing**: every so often a card's or monitor's picture, such as the boat on the harbour, rushed for a second or two, and more wildly the longer Highwater had been open. It now speeds up and slows down smoothly as your agents get busier or quieter.
+
 ## v0.3.0 (2026-12-22)
 
 ### Added

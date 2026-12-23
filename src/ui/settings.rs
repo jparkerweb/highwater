@@ -319,7 +319,7 @@ fn swatch_card(ui: &mut Ui, app: &App, now_th: &Theme, t: &Theme, w: f32, on: bo
     } else {
         // Always at mid-morning here, so themes can be compared at any hour.
         let hour = day_start(crate::model::now()) + if t.dark { 17 * HOUR } else { 10 * HOUR };
-        let v = scene::View { left: 0.66, burn: 0.35, at: hour, t: app.clock * 0.6, grey: false, seed: 4 };
+        let v = scene::View { left: 0.66, burn: 0.35, at: hour, t: app.clock * 0.6, worked: 0.35 * app.clock * 0.6, grey: false, seed: 4 };
         scene::paint(&p, pic, t, &v);
     }
     let y = pic.bottom() + 9.0;
