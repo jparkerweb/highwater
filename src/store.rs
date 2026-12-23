@@ -136,6 +136,14 @@ pub struct Config {
     pub alerts: Alerts,
     pub monitors: Vec<MonitorCfg>,
     pub sample: bool,
+    /// First-start setup has been finished.
+    #[serde(default = "set_up_already")]
+    pub setup_done: bool,
+}
+
+/// A settings file from before `setup_done` belongs to someone who already uses Highwater.
+fn set_up_already() -> bool {
+    true
 }
 
 impl Default for Config {
@@ -160,6 +168,7 @@ impl Default for Config {
             alerts: Alerts::default(),
             monitors: Vec::new(),
             sample: false,
+            setup_done: false,
         }
     }
 }
@@ -203,4 +212,30 @@ pub struct ShelfAccount {
     pub empty_at: Option<i64>,
     pub spare: Option<f32>,
     pub tokens_24h: u64,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn read(json: &str) -> Config {
+        serde_json::from_str(json).unwrap()
+    }
+
+    #[test]
+    fn a_new_person_has_not_finished_setup() {
+        assert!(!Config::default().setup_done);
+    }
+
+    #[test]
+    fn a_settings_file_from_before_setup_counts_as_finished() {
+        assert!(read("{}").setup_done);
+        assert!(read(r#"{"check_updates":false}"#).setup_done);
+    }
+
+    #[test]
+    fn a_saved_mark_is_read_back_unchanged() {
+        assert!(!read(r#"{"setup_done":false}"#).setup_done);
+        assert!(read(r#"{"setup_done":true}"#).setup_done);
+    }
 }

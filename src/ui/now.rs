@@ -9,6 +9,9 @@ use crate::store::Layout;
 use crate::theme::{SceneKind, fade, mix};
 use eframe::egui::{self, Align, Align2, CursorIcon, Rect, Sense, Shape, Stroke, StrokeKind, Ui, pos2, vec2};
 
+/// Shown for an account whose first reading hasn't arrived.
+pub(super) const WAITING: &str = "Please wait, asking the agent for usage data...";
+
 pub fn show(ui: &mut Ui, app: &mut App, s: &Snapshot) {
     let th = app.th.clone();
     let at = now();
@@ -95,6 +98,15 @@ fn welcome(ui: &mut Ui, app: &mut App, s: &Snapshot) {
     let k = &th.colors;
     if s.reading && app.cfg.accounts.is_empty() {
         para(ui, "Looking for your AI tools", th.bold(24.0), *k.ink);
+        return;
+    }
+    if !app.cfg.accounts.is_empty() && app.cfg.active().next().is_none() {
+        para(ui, "Every account is switched off", th.bold(24.0), *k.ink);
+        para(ui, "Highwater isn't reading any of your accounts. Switch on the ones you want to watch.", th.body(15.0), *k.soft);
+        ui.add_space(8.0);
+        if button(ui, &th, "Choose accounts", true).clicked() {
+            app.setup = Some(super::setup::Draft::new(true));
+        }
         return;
     }
     para(ui, "No AI tools found on this computer yet", th.bold(24.0), *k.ink);
@@ -234,7 +246,8 @@ fn card(ui: &mut Ui, app: &mut App, s: &Snapshot, a: &Account, at: i64, w: f32, 
     let Some(r) = &a.reading else {
         let (title, why, _) = advice(a, at);
         if s.reading {
-            text(&p, pos2(left, y + 20.0), Align2::LEFT_TOP, "Asking for a reading", th.bold(16.0), *k.ink);
+            let g = p.layout(WAITING.into(), th.bold(16.0), *k.ink, w - pad * 2.0);
+            p.galley(pos2(left, y + 20.0), g, *k.ink);
         } else {
             text(&p, pos2(left, y + 20.0), Align2::LEFT_TOP, title, th.bold(16.0), *k.ink);
             let g = p.layout(why, th.body(14.0), *k.soft, w - pad * 2.0);
@@ -491,7 +504,7 @@ fn list(ui: &mut Ui, app: &mut App, s: &Snapshot, at: i64) {
                 }
                 t
             }
-            None => a.problem.clone().unwrap_or("Asking for a reading".into()),
+            None => a.problem.clone().unwrap_or(WAITING.into()),
         };
         text(p, pos2(x, mid + 10.0), Align2::LEFT_CENTER, fit(p, &line, &th.body(13.0), edge - x), th.body(13.0), *k.soft);
         if resp.clicked() {

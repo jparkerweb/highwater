@@ -124,7 +124,7 @@ pub fn show(ui: &mut Ui, app: &mut App, s: &Snapshot) {
             }
         });
     });
-    if !ui.ctx().egui_wants_keyboard_input() && app.share.is_none() && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+    if !ui.ctx().egui_wants_keyboard_input() && app.share.is_none() && app.update.is_none() && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
         app.detail.undo();
     }
     let list: Vec<&Account> =

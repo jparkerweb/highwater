@@ -17,6 +17,8 @@ fn main() -> eframe::Result {
             "--sample" => start.sample = true,
             "--flow" => start.flow = true,
             "--share" => start.share = true,
+            "--setup" => start.setup = true,
+            "--update" => start.update = args.next(),
             "--hour" => start.hour = args.next().and_then(|n| n.parse().ok()),
             "--measure" => start.measure = true,
             "--zoom" => start.zoom = args.next().and_then(|n| n.parse().ok()),

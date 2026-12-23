@@ -9,3 +9,4 @@ pub mod store;
 pub mod worker;
 pub mod theme;
 pub mod ui;
+pub mod update;

@@ -7,7 +7,7 @@ This file provides guidance to AI coding agents like Claude Code (claude.ai/code
 Highwater is a native desktop app (`highwater`) and a terminal companion (`tide`), written in Rust (edition 2024, Rust 1.92+). It reads the Claude, OpenAI (Codex), Gemini (Antigravity `agy`) and Devin tools already signed in on the machine, works out allowance pace, and forecasts the day you would run out. The UI is egui on wgpu, with no web view. SQLite is compiled in (`own-sqlite` feature).
 
 - **Read-only by design.** Nothing may send a prompt, spend a reset credit, change a sign-in, or keep what was said in a session. Only times, token counts, folder names and model names are kept.
-- **Network:** only the Claude and OpenAI public status pages and a version file on GitHub, each behind a switch in Settings. Don't add other calls.
+- **Network:** only the Claude and OpenAI public status pages and a version file on GitHub, each behind a switch in Settings; and, only after the person clicks Update now, the installer and checksum list from Highwater's own GitHub releases. Don't add other calls.
 - **Shared pictures and text** name the provider, never the account or project ("Copy image" in Details is the one exception).
 - Windows 11 is the only platform tested on real machines; macOS and Linux must still compile (CI builds all four targets).
 
@@ -43,7 +43,11 @@ Details: [Releases](./.agents-docs/AGENTS-releases.md)
 
 Follow the repository's existing style: a one-line, imperative, plain-English summary in sentence case with no trailing period (for example `Add a Windows installer`, `Move running programs aside when updating, instead of closing them`). Add a body after a blank line only when the reason isn't obvious from the summary. No ticket IDs and no prefixes such as `feat:`.
 
+Lessons: approved lessons about this codebase live in `.plan2code/lessons/`, one file per area plus `general.md`. Each file lists the paths it covers; read the matching file before changing that code.
+
 ## Keeping this file current
+
+During a Plan2Code skill run, mistakes are offered as lessons at the end of the run, not written here. Outside a skill run, add one line to the failure log as before.
 
 The `Failure log` section below is a recording of mistakes made by previous AI Agents while working with this code base.
 
@@ -59,5 +63,3 @@ When you make a mistake, get corrected, or discover something about this codebas
 
 ## Failure log
 
-- Run `claude -p /usage ...` by hand from PowerShell, or from Git Bash with `MSYS_NO_PATHCONV=1`: plain Git Bash rewrites `/usage` into a Windows path, so Claude Code sends it to the model as a prompt instead of running the command. 
-- Build into a separate `CARGO_TARGET_DIR` (in a scratch folder) to run or screenshot a change while Highwater is running: Windows locks `target/debug/highwater.exe` and `cargo build` fails with "Access is denied".

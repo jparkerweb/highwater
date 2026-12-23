@@ -66,13 +66,15 @@ You need Rust 1.92 or newer and a C compiler (SQLite is compiled in). That makes
 | `highwater` | The app: window, tray icon, monitors, alerts |
 | `tide` | The terminal companion |
 
-Highwater finds your tools by itself. Extra accounts in folders such as `~/.claude-work` or
-`~/.codex-personal` are picked up too, and you can add any other folder in Settings.
+Highwater finds your tools by itself, and the first time it opens you choose which accounts it watches.
+Extra accounts in folders such as `~/.claude-work` or `~/.codex-personal` are picked up too. To change your
+choice or add any other folder, open Settings, Accounts.
 
 **Updating.** Once a day the app asks GitHub whether a newer version is out, and shows a button at the top
-of the window that opens its page. On Windows, run the new installer: it closes Highwater and replaces it.
-Otherwise quit Highwater from its tray menu, then put the new `highwater` and `tide` over the old ones. Settings
-and history are kept in another folder, so they stay.
+of the window. If you used the Windows installer, click it and choose **Update now**: Highwater downloads the
+new version from its GitHub releases, checks it against the release's checksum, closes, and opens again. Nothing is
+downloaded before that. Any other copy shows the steps instead: quit Highwater from its tray menu, then put the new
+`highwater` and `tide` over the old ones. Settings and history are kept in another folder, so they stay.
 
 ## The `tide` command
 
@@ -213,7 +215,7 @@ from this", which writes the file and opens an editor with colour pickers. The f
 
 - Read-only. It never sends a prompt, spends a reset credit, or changes a sign-in.
 - From session records it keeps times, token counts, folder names and model names, never what was said.
-- Highwater itself loads two things from the internet: the public status pages of Claude and OpenAI, to spot outages, and a small file on GitHub, to see if a new version is out. Each has a switch. The tools it asks contact their own services, as they always do.
+- Highwater itself loads two things from the internet: the public status pages of Claude and OpenAI, to spot outages, and a small file on GitHub, to see if a new version is out. Each has a switch. The new version itself is downloaded only when you choose Update now, from Highwater's GitHub releases. The tools it asks contact their own services, as they always do.
 - Shared pictures and text name the provider, never the account or project. "Copy image" in Details is the exception: it copies exactly what's on screen.
 
 Everything is kept in one folder that you can open from Settings: `%APPDATA%\Highwater` on Windows,
