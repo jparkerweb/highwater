@@ -48,7 +48,8 @@ pub fn discover() -> Vec<AccountCfg> {
         out.push(AccountCfg { id, provider, name, short: String::new(), home, in_tray: true, forgotten_at: None });
     };
     let Some(home) = dirs::home_dir() else { return out };
-    if find("claude").is_some() || home.join(".claude").is_dir() {
+    // Claude Desktop alone can't be read, but its account is listed so the card can say what to install.
+    if find("claude").is_some() || home.join(".claude").is_dir() || claude::desktop_installed() {
         add("claude".into(), Provider::Claude, "Claude".into(), None);
     }
     if find("codex").is_some() || home.join(".codex").is_dir() {

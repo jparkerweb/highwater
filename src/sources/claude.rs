@@ -6,7 +6,7 @@ use std::path::Path;
 use std::time::Duration;
 
 pub fn read(home: Option<&Path>) -> Result<Reading, String> {
-    let exe = find("claude").ok_or("Claude Code isn't installed on this computer.")?;
+    let exe = find("claude").ok_or_else(|| not_installed(desktop_installed()))?;
     let run = |args: &[&str], secs| {
         let mut c = command(&exe);
         if let Some(h) = home {
@@ -32,6 +32,28 @@ pub fn read(home: Option<&Path>) -> Result<Reading, String> {
     )?;
     let status = run(&["auth", "status"], 15).ok();
     answer(&out, status.as_deref(), now())
+}
+
+/// Why there's no reading without Claude Code, and what someone with only Claude Desktop can do.
+fn not_installed(desktop: bool) -> &'static str {
+    if desktop {
+        "Claude Desktop can't share its allowance. Install Claude Code and sign in to see it here."
+    } else {
+        "Claude Code isn't installed on this computer."
+    }
+}
+
+/// Whether the Claude Desktop app is here. Only looks for its folder or program; nothing is opened.
+pub fn desktop_installed() -> bool {
+    let places = if cfg!(windows) {
+        // The packaged app, then the older installer's.
+        [dirs::data_local_dir().map(|d| d.join("Packages/Claude_pzs8sxrjxfjjc")), dirs::data_local_dir().map(|d| d.join("AnthropicClaude/claude.exe"))]
+    } else if cfg!(target_os = "macos") {
+        [Some("/Applications/Claude.app".into()), dirs::home_dir().map(|d| d.join("Applications/Claude.app"))]
+    } else {
+        [dirs::config_dir().map(|d| d.join("Claude")), None]
+    };
+    places.into_iter().flatten().any(|p| p.exists())
 }
 
 /// `/usage` and the sign-in status, read together: a reading with its plan, or why there isn't one.
@@ -144,6 +166,12 @@ pub fn parse(text: &str, at: i64) -> Result<Reading, String> {
 mod tests {
     use super::*;
     use chrono::TimeZone;
+    #[test]
+    fn desktop_alone_is_told_to_install_claude_code() {
+        assert!(not_installed(true).contains("Install Claude Code and sign in"));
+        assert_eq!(not_installed(false), "Claude Code isn't installed on this computer.");
+    }
+
     #[test]
     fn splits_week_session_and_model_caps() {
         let text = "You are currently using your subscription\n\nCurrent session: 8% used · resets Dec 20, 11:10pm (x)\n\

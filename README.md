@@ -71,6 +71,11 @@ Highwater finds your tools by itself, and the first time it opens you choose whi
 Extra accounts in folders such as `~/.claude-work` or `~/.codex-personal` are picked up too. To change your
 choice or add any other folder, open Settings, Accounts.
 
+**Only have Claude Desktop?** Highwater reads your Claude allowance through Claude Code, so install
+[Claude Code](https://code.claude.com/docs/en/setup) and sign in once with the same account. On Pro and Max plans the two
+share one allowance, so the figure includes what you use in Claude Desktop. Token counts and projects cover only
+sessions recorded by Claude Code.
+
 **Updating.** Once a day the app asks GitHub whether a newer version is out, and shows a button at the top
 of the window. If you used the Windows installer, click it and choose **Update now**: Highwater downloads the
 new version from its GitHub releases, checks it against the release's checksum, closes, and opens again. Nothing is
