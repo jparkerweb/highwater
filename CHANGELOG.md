@@ -4,6 +4,12 @@ All notable changes to Highwater are listed here, newest first.
 
 <!-- Each entry starts `## vX.Y.Z (YYYY-MM-DD)`, with sections in the order Added, Changed, Fixed. The top entry becomes the GitHub release notes, and its version must match Cargo.toml and version.json. -->
 
+## v0.4.0 (2026-12-22)
+
+### Changed
+
+- **Help for Claude Desktop users**: if you have Claude Desktop but not Claude Code, Highwater now lists your Claude account and tells you to install Claude Code and sign in to see your allowance. Before, it could leave Claude out, or only say that Claude Code wasn't installed.
+
 ## v0.3.0 (2026-12-22)
 
 ### Added
