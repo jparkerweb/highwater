@@ -64,4 +64,5 @@ When you make a mistake, get corrected, or discover something about this codebas
 ## Failure log
 
 - In the scene pictures, never multiply `View::t` by a speed that depends on `burn` (the picture leaps); use `a * v.t + b * v.worked`. (kept in the log)
+- A scratch `HIGHWATER_DATA` still finds and reads the machine's real tools at startup; for made-up accounts only, list the discovered ids in its `settings.json` with `forgotten_at` set.
 

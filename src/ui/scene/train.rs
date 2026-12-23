@@ -1,12 +1,14 @@
-//! The two trains. The coal in the tender is what's left; the wheels, the smoke and the country
-//! going by are how busy the agents are. An empty tender or a reading that isn't live stops it.
+//! The two trains. The coal piled on the flat wagon is what's left; the wheels, the smoke, the wind
+//! and the country going by are how busy the agents are. No coal, or a reading that isn't live,
+//! stops the train.
 //!
 //! The engines are drawn on a plan 100 units tall, with the top of the rail at 88.
 
+use super::plan::{Country, Going, Plan, going};
 use super::{View, hash, ribbon};
 use crate::theme::{Theme, fade, mix};
 use eframe::egui::{Color32, Painter, Pos2, Rect, Shape, Stroke, pos2, vec2};
-use std::f32::consts::{PI, TAU};
+use std::f32::consts::TAU;
 
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum Line {
@@ -18,79 +20,13 @@ pub(super) enum Line {
 const COAL: Color32 = Color32::from_rgb(28, 27, 31);
 const SHINE: Color32 = Color32::from_rgb(112, 110, 124);
 
-/// Drawing on the engine's plan.
-struct Plan<'a> {
-    p: &'a Painter,
-    /// Where plan x = `mid`, y = 88 lands.
-    origin: Pos2,
-    mid: f32,
-    /// Points on the screen to one unit of the plan.
-    u: f32,
-}
-
-impl Plan<'_> {
-    fn at(&self, x: f32, y: f32) -> Pos2 {
-        self.origin + vec2(x - self.mid, y - 88.0) * self.u
-    }
-    fn rect(&self, x: f32, y: f32, w: f32, h: f32, round: f32, c: Color32) {
-        self.p.rect_filled(Rect::from_min_max(self.at(x, y), self.at(x + w, y + h)), round * self.u, c);
-    }
-    fn poly(&self, pts: &[(f32, f32)], c: Color32) {
-        let pts = pts.iter().map(|(x, y)| self.at(*x, *y)).collect();
-        self.p.add(Shape::convex_polygon(pts, c, Stroke::NONE));
-    }
-    fn dot(&self, x: f32, y: f32, radius: f32, c: Color32) {
-        self.p.circle_filled(self.at(x, y), radius * self.u, c);
-    }
-    fn line(&self, a: (f32, f32), b: (f32, f32), wide: f32, c: Color32) {
-        self.p.line_segment([self.at(a.0, a.1), self.at(b.0, b.1)], Stroke::new((wide * self.u).max(0.6), c));
-    }
-    /// The top half of an oval sitting on `y`: domes and roofs.
-    fn dome(&self, x: f32, y: f32, half: f32, tall: f32, c: Color32) {
-        let pts: Vec<(f32, f32)> = (0..=10).map(|i| PI * i as f32 / 10.0).map(|a| (x - half * a.cos(), y - tall * a.sin())).collect();
-        self.poly(&pts, c);
-    }
-    fn wheel(&self, x: f32, radius: f32, turn: f32, [tyre, face, hub]: [Color32; 3]) {
-        let y = 88.0 - radius;
-        self.dot(x, y, radius, tyre);
-        self.dot(x, y, radius * 0.74, face);
-        // Small wheels spin faster, so they get fewer spokes to keep from seeming to reverse.
-        let spokes = if radius < 9.0 { 2 } else { 4 };
-        for i in 0..spokes {
-            let a = turn + PI * i as f32 / spokes as f32;
-            let (dx, dy) = (a.cos() * radius * 0.74, a.sin() * radius * 0.74);
-            self.line((x - dx, y - dy), (x + dx, y + dy), radius * 0.13, tyre);
-        }
-        self.dot(x, y, radius * 0.24, hub);
-    }
-}
-
-/// How the train is going.
-#[derive(Clone, Copy)]
-struct Going {
-    moving: bool,
-    /// Distance covered, in units of the near ground.
-    run: f32,
-    /// How far the wheels have turned.
-    turn: f32,
-}
-
-fn going(v: &View) -> Going {
-    let live = !v.grey && v.left > 0.0;
-    // Distance comes from the work done alone, so easing below the standing point makes nothing jump.
-    // A stale reading or an empty tender does put the scenery back to its start.
-    let worked = if live { v.worked } else { 0.0 };
-    // The driving wheels stay under a turn a second, so their spokes don't seem to run backwards.
-    Going { moving: live && v.burn >= 0.08, run: 72.0 * worked, turn: TAU * 0.85 * worked }
-}
-
 pub(super) fn paint(p: &Painter, r: Rect, th: &Theme, v: &View, dim: &dyn Fn(Color32) -> Color32, night: f32, line: Line) {
     let (w, h) = (r.width(), r.height());
     let go = going(v);
     // From the engine's first buffer to its last, on the plan.
     let (first, last) = match line {
         Line::Branch => (78.0, 262.0),
-        Line::Express => (66.0, 310.0),
+        Line::Express => (78.0, 310.0),
     };
     // The train keeps its shape: it fits the height, or the width if that's tighter.
     let grow = 1.18;
@@ -101,9 +37,13 @@ pub(super) fn paint(p: &Painter, r: Rect, th: &Theme, v: &View, dim: &dyn Fn(Col
         Line::Branch => country.branch(go.run, v.seed),
         Line::Express => country.express(go.run, v.seed),
     }
-    country.track(go.run);
+    country.track(go.run, go.gust);
 
-    let plan = Plan { p, origin: pos2(r.center().x, rail), mid: (first + last) / 2.0, u: k * grow };
+    let u = k * grow;
+    // The faster it goes the further forward it runs, which leaves room for the wind behind it.
+    let room = ((w / u - (last - first)) / 2.0).max(0.0);
+    let ahead = go.gust * (room * 0.55).min(30.0);
+    let plan = Plan { p, origin: pos2(r.center().x + ahead * u, rail), mid: (first + last) / 2.0, u, blur: go.gust };
     // The headlamp's beam runs out to the edge of the picture.
     let (lamp_x, lamp_y) = match line {
         Line::Branch => (247.0, 59.0),
@@ -120,60 +60,25 @@ pub(super) fn paint(p: &Painter, r: Rect, th: &Theme, v: &View, dim: &dyn Fn(Col
             ));
         }
     }
-    let bob = if go.moving { (go.turn * 2.0).sin() * 0.5 } else { 0.0 };
+    let bob = (go.turn * 2.0).sin() * 1.1 * go.gust;
     let body = Plan { origin: plan.origin + vec2(0.0, bob * plan.u), ..plan };
     // The train takes less of the night than the land, so a dark engine still stands out.
     let near = |c: Color32| if v.grey { dim(c) } else { mix(dim(c), c, 0.6) };
     let engine = Engine { plan: &body, th, v, dim: &near, night, go };
-    match line {
-        Line::Branch => engine.branch(),
-        Line::Express => engine.express(),
-    }
+    // All of this goes behind the train, so none of it hides the coal.
+    plan.wind(r, first, v, go.gust, near(*th.scene.craft));
     engine.smoke(match line {
         Line::Branch => (231.0, 38.0),
         Line::Express => (272.0, 32.0),
     });
-}
-
-/// The land behind the line, measured in the same units as the train.
-struct Country<'a> {
-    p: &'a Painter,
-    r: Rect,
-    th: &'a Theme,
-    dim: &'a dyn Fn(Color32) -> Color32,
-    rail: f32,
-    k: f32,
+    engine.dust(first + 6.0);
+    match line {
+        Line::Branch => engine.branch(),
+        Line::Express => engine.express(),
+    }
 }
 
 impl Country<'_> {
-    /// A rolling line of land, `up` units above the rail, filled to the bottom.
-    fn rolls(&self, up: f32, tall: f32, long: f32, run: f32, seed: f32, c: Color32) {
-        let r = self.r;
-        let n = (r.width() / 6.0) as usize + 2;
-        let top: Vec<Pos2> = (0..=n)
-            .map(|i| {
-                let x = r.left() + r.width() * i as f32 / n as f32;
-                pos2(x, self.roll(x, up, tall, long, run, seed))
-            })
-            .collect();
-        let low: Vec<Pos2> = top.iter().map(|t| pos2(t.x, r.bottom())).collect();
-        ribbon(self.p, &top, &low, c, c);
-    }
-
-    fn roll(&self, x: f32, up: f32, tall: f32, long: f32, run: f32, seed: f32) -> f32 {
-        let at = ((x - self.r.left()) / self.k + run) / long;
-        let y = self.rail - (up + tall * (0.65 * (at + seed).sin() + 0.35 * (at * 2.3 + seed * 1.7).sin())) * self.k;
-        y.clamp(self.r.top(), self.r.bottom())
-    }
-
-    /// The places, `every` units apart, where something standing by the line shows now.
-    fn marks(&self, every: f32, run: f32, half: f32) -> impl Iterator<Item = (u32, f32)> {
-        let (left, k) = (self.r.left(), self.k);
-        let first = ((run - half) / every).ceil() as i64;
-        let last = ((run + self.r.width() / k + half) / every).floor() as i64;
-        (first..=last).map(move |i| (i.rem_euclid(9973) as u32, left + (i as f32 * every - run) * k))
-    }
-
     fn branch(&self, run: f32, seed: u32) {
         let (s, k, dim) = (&self.th.scene, self.k, self.dim);
         let lean = seed as f32 * 1.7;
@@ -247,14 +152,23 @@ impl Country<'_> {
                 self.p.add(Shape::convex_polygon(pts, pine, Stroke::NONE));
             }
         }
+        // Telegraph poles close to the line, which whip past at speed.
+        let pole = dim(mix(*s.deep, *s.far, 0.3));
+        for (_, x) in self.marks(130.0, run, 6.0) {
+            let top = self.rail - 50.0 * k;
+            self.p.line_segment([pos2(x, top), pos2(x, self.rail)], Stroke::new((2.0 * k).max(0.6), pole));
+            for up in [3.0, 8.0] {
+                self.p.line_segment([pos2(x - 5.0 * k, top + up * k), pos2(x + 5.0 * k, top + up * k)], Stroke::new((1.3 * k).max(0.5), pole));
+            }
+        }
     }
 
-    /// Ballast, sleepers and the rail.
-    fn track(&self, run: f32) {
+    /// Ballast, sleepers and the rail. At speed the sleepers smear together.
+    fn track(&self, run: f32, gust: f32) {
         let (s, r, k, dim) = (&self.th.scene, self.r, self.k, self.dim);
         let ballast = dim(mix(mix(*s.trim, *s.deep, 0.5), *s.far, 0.6));
         self.p.rect_filled(Rect::from_min_max(pos2(r.left(), self.rail), r.max), 0.0, ballast);
-        let sleeper = dim(mix(*s.trim, *s.deep, 0.75));
+        let sleeper = mix(dim(mix(*s.trim, *s.deep, 0.75)), ballast, 0.55 * gust);
         for (_, x) in self.marks(12.0, run, 5.0) {
             let tie = Rect::from_min_max(pos2(x, self.rail + 1.5 * k), pos2(x + 5.0 * k, self.rail + 5.5 * k));
             self.p.rect_filled(tie, 0.0, sleeper);
@@ -273,32 +187,51 @@ struct Engine<'a> {
 }
 
 impl Engine<'_> {
-    /// The heap above the tender's rim: its height is what's left.
-    fn coal(&self, x0: f32, x1: f32, rim: f32, full: f32) {
-        let left = self.v.left.clamp(0.0, 1.0);
-        if left <= 0.0 {
-            return;
+    /// A flat wagon with the coal stacked on it: ten lumps when full, and an outline for each one gone.
+    fn wagon(&self, x0: f32, x1: f32, bed: Color32, stripe: Color32, wheel: [Color32; 3]) {
+        const DECK: f32 = 71.0;
+        const LUMP: f32 = 7.3;
+        let (s, plan, dim) = (&self.th.scene, self.plan, self.dim);
+        let (black, u) = (dim(*s.deep), plan.u);
+        for x in [x0 + 2.0, x1 - 4.0] {
+            plan.rect(x, DECK - 9.0, 2.0, 9.0, 0.0, black);
         }
-        // Never so flat that a little coal can't be seen.
-        let tall = full * (0.15 + 0.85 * left);
-        let wide = x1 - x0;
-        let at = |u: f32, up: f32| self.plan.at(x0 + u * wide, rim - up * tall);
-        let top: Vec<Pos2> = [
-            (0.0, 0.0), (0.0, 0.55), (0.12, 0.8), (0.24, 0.7), (0.38, 0.97), (0.52, 0.82),
-            (0.66, 1.0), (0.8, 0.74), (0.9, 0.84), (1.0, 0.55), (1.0, 0.0),
-        ]
-        .iter()
-        .map(|(u, up)| at(*u, *up))
-        .collect();
-        let low: Vec<Pos2> = top.iter().map(|t| pos2(t.x, self.plan.at(x0, rim).y)).collect();
-        let black = (self.dim)(COAL);
-        ribbon(self.plan.p, &top, &low, black, black);
-        // A rim of light, so the heap reads against a dark night.
-        self.plan.p.add(Shape::line(top, Stroke::new((0.9 * self.plan.u).max(0.6), (self.dim)(SHINE))));
-        for (u, up) in [(0.18, 0.5), (0.34, 0.72), (0.5, 0.42), (0.68, 0.74), (0.82, 0.4), (0.6, 0.2), (0.28, 0.24)] {
-            let a = at(u, up);
-            let s = self.plan.u;
-            self.plan.p.add(Shape::convex_polygon(vec![a, a + vec2(5.0, -2.5) * s, a + vec2(7.0, 1.5) * s], (self.dim)(SHINE), Stroke::NONE));
+        plan.rect(x0 + 3.0, DECK + 5.0, x1 - x0 - 6.0, 3.0, 0.0, black);
+        plan.rect(x0, DECK, x1 - x0, 6.0, 0.8, bed);
+        plan.rect(x0, DECK + 2.2, x1 - x0, 1.6, 0.0, stripe);
+        for x in [x0 + 9.0, x0 + 23.0, x1 - 23.0, x1 - 9.0] {
+            plan.wheel(x, 6.0, self.go.turn * 1.9, wheel);
+        }
+
+        let lumps = self.v.left.clamp(0.0, 1.0) * 10.0;
+        let (coal, shine) = (dim(COAL), dim(SHINE));
+        // Dark outlines on a day sky, pale ones on a night sky.
+        let gone = fade(dim(mix(*s.deep, *s.craft, if self.th.dark { 1.0 } else { self.night })), 0.5);
+        let mut n = 0u32;
+        for row in 0..4u32 {
+            for i in 0..4 - row {
+                let x = (x0 + x1) / 2.0 + LUMP * (i as f32 * 2.0 - (3 - row) as f32);
+                let y = DECK - LUMP * (1.0 + row as f32 * 1.732);
+                // Corners on a circle, a little out of step, so every lump is rough but still convex.
+                let corners = |size: f32| -> Vec<Pos2> {
+                    (0..8).map(|c| TAU * (c as f32 + 0.6 * hash(n * 8 + c, 11)) / 8.0).map(|a| plan.at(x + size * a.cos(), y + size * a.sin())).collect()
+                };
+                let have = (lumps - n as f32).clamp(0.0, 1.0);
+                if have > 0.02 {
+                    // A lump part gone sits on the ones below it, and never gets too small to see.
+                    let size = LUMP * (0.45 + 0.55 * have);
+                    let sink = vec2(0.0, (LUMP - size) * u);
+                    let sunk = |q: Pos2| q + sink;
+                    let edge = Stroke::new((0.8 * u).max(0.6), shine);
+                    plan.p.add(Shape::convex_polygon(corners(size).into_iter().map(sunk).collect(), coal, edge));
+                    let facet = [(-0.55, -0.1), (-0.1, -0.62), (0.3, -0.3), (-0.12, 0.02)];
+                    let facet = facet.iter().map(|(a, b)| sunk(plan.at(x + a * size, y + b * size))).collect();
+                    plan.p.add(Shape::convex_polygon(facet, shine, Stroke::NONE));
+                } else {
+                    plan.p.add(Shape::closed_line(corners(LUMP * 0.92), Stroke::new((0.8 * u).max(0.6), gone)));
+                }
+                n += 1;
+            }
         }
     }
 
@@ -312,7 +245,7 @@ impl Engine<'_> {
         if self.v.grey || self.v.left <= 0.0 {
             return;
         }
-        let flicker = 0.8 + 0.2 * (self.v.t * 9.0).sin() * if self.go.moving { 1.0 } else { 0.4 };
+        let flicker = 0.8 + 0.2 * (self.v.t * 9.0).sin() * (0.4 + 0.6 * self.go.gust);
         let hot = mix(*self.th.scene.glow, Color32::from_rgb(255, 106, 20), 0.75);
         self.plan.rect(x, y, 10.0, 6.0, 1.5, fade(hot, flicker));
     }
@@ -328,34 +261,55 @@ impl Engine<'_> {
         self.plan.dot(to + dx, y, 1.6, steel);
     }
 
+    /// Standing, a thin wisp straight up; flat out, a thick plume the length of the train.
     fn smoke(&self, chimney: (f32, f32)) {
-        let v = self.v;
+        let (v, gust) = (self.v, self.go.gust);
         if v.grey || v.left <= 0.0 {
             return;
         }
-        let steam = (self.dim)(*self.th.scene.craft);
-        if !self.go.moving {
-            // Standing: one lazy puff.
-            let age = (v.t * 0.2).fract();
-            self.plan.dot(chimney.0 - 8.0 * age, chimney.1 - 3.0 - (chimney.1 - 24.0) * age, 2.5 + 5.0 * age, fade(steam, 0.75 * (1.0 - age)));
-            return;
+        let s = &self.th.scene;
+        let (lit, under) = ((self.dim)(*s.craft), (self.dim)(mix(*s.craft, *s.deep, 0.38)));
+        let by = |slow: f32, fast: f32| slow + (fast - slow) * gust;
+        // Always as many puffs, so none moves when the pace changes.
+        const PUFFS: u32 = 18;
+        let risen = 0.2 * v.t + 0.5 * v.worked;
+        let puffs: Vec<(f32, f32, f32, f32)> = (0..PUFFS)
+            .map(|i| {
+                let age = (risen + i as f32 / PUFFS as f32).fract();
+                let odd = hash(i, 5);
+                let x = chimney.0 - by(9.0, 235.0) * age;
+                // The puffs stop short of the top of the picture.
+                let y = chimney.1 - 1.0 - (chimney.1 - 24.0) * age.powf(by(1.0, 0.5)) + by(0.0, 9.0) * (odd - 0.5) * age;
+                (x, y, by(1.2, 4.0) + by(2.6, 9.0) * age.sqrt() * (0.75 + 0.5 * odd), by(0.4, 0.95) * (1.0 - age * age))
+            })
+            .collect();
+        for (x, y, size, thick) in &puffs {
+            self.plan.dot(*x, y + size * 0.3, *size, fade(under, thick * gust * 0.8));
         }
-        // Always as many puffs, so none moves when the pace changes: busier only makes them thicker.
-        const PUFFS: u32 = 6;
-        let thick = 0.55 + 0.45 * v.burn;
-        let risen = 0.35 * v.t + 0.6 * v.worked;
-        for i in 0..PUFFS {
-            let age = (risen + i as f32 / PUFFS as f32).fract();
-            // The puffs stop short of the top of the picture.
-            let (x, y) = (chimney.0 - 100.0 * age, chimney.1 - 1.0 - (chimney.1 - 23.0) * age.sqrt());
-            self.plan.dot(x, y, 3.0 + 6.0 * age, fade(steam, 0.9 * thick * (1.0 - age * age)));
+        for (x, y, size, thick) in &puffs {
+            self.plan.dot(*x, *y, size * 0.88, fade(lit, *thick));
         }
     }
 
-    /// A green tank engine with brass lining and a three-axle tender.
+    /// Dust thrown up from the ballast behind the last wheels.
+    fn dust(&self, from: f32) {
+        let gust = self.go.gust;
+        if gust <= 0.0 {
+            return;
+        }
+        let s = &self.th.scene;
+        let c = (self.dim)(mix(mix(*s.trim, *s.deep, 0.3), *s.craft, 0.6));
+        for i in 0..8u32 {
+            let age = (0.3 * self.v.t + 0.9 * self.v.worked + i as f32 / 8.0).fract();
+            let up = (2.0 + 9.0 * hash(i, 41)) * age.sqrt();
+            self.plan.dot(from - 58.0 * gust * age, 87.0 - up, 1.5 + 5.5 * age, fade(c, 0.7 * gust * (1.0 - age)));
+        }
+    }
+
+    /// A tank engine with brass lining.
     fn branch(&self) {
         let (s, plan, dim) = (&self.th.scene, self.plan, self.dim);
-        let green = dim(*s.fill);
+        let paint = dim(*s.fill);
         let shade = dim(mix(*s.fill, *s.deep, 0.45));
         let black = dim(*s.deep);
         let red = dim(*s.trim);
@@ -363,21 +317,11 @@ impl Engine<'_> {
         let wheel = [black, red, brass];
         let turn = self.go.turn;
 
-        // Tender.
-        self.coal(83.0, 143.0, 55.0, 25.0);
-        plan.poly(&[(80.0, 56.0), (146.0, 56.0), (144.0, 78.0), (82.0, 78.0)], green);
-        plan.rect(78.0, 54.0, 70.0, 4.0, 1.5, shade);
-        for (x, y, w, h) in [(86.0, 61.5, 54.0, 1.3), (86.0, 72.5, 54.0, 1.3), (86.0, 61.5, 1.3, 12.0), (138.7, 61.5, 1.3, 12.0)] {
-            plan.rect(x, y, w, h, 0.0, brass);
-        }
-        plan.rect(79.0, 77.0, 68.0, 3.0, 0.0, black);
-        for x in [94.0, 114.0, 134.0] {
-            plan.wheel(x, 6.5, turn * 1.4, wheel);
-        }
+        self.wagon(80.0, 146.0, paint, brass, wheel);
         plan.rect(146.0, 73.0, 9.0, 3.0, 0.0, black);
 
         // Cab, boiler and smokebox.
-        plan.rect(154.0, 45.0, 30.0, 33.0, 0.0, green);
+        plan.rect(154.0, 45.0, 30.0, 33.0, 0.0, paint);
         plan.dome(169.5, 46.0, 18.5, 7.0, shade);
         plan.rect(161.0, 50.0, 15.0, 12.0, 2.0, self.pane());
         plan.rect(183.0, 54.0, 55.0, 20.0, 4.0, dim(mix(*s.fill, *s.craft, 0.07)));
@@ -409,19 +353,8 @@ impl Engine<'_> {
         let wheel = [red, black, dim(*s.craft)];
         let turn = self.go.turn;
 
-        // Tender.
-        self.coal(72.0, 150.0, 51.0, 24.0);
-        plan.rect(68.0, 52.0, 86.0, 25.0, 0.0, body);
-        plan.rect(66.0, 50.0, 90.0, 4.0, 0.0, black);
-        plan.rect(68.0, 68.0, 86.0, 3.0, 0.0, red);
-        for x in [76.0, 146.0] {
-            plan.dot(x, 60.0, 1.2, dim(*s.craft));
-        }
-        plan.rect(70.0, 77.0, 82.0, 3.0, 0.0, black);
-        for x in [81.0, 97.0, 126.0, 142.0] {
-            plan.wheel(x, 6.5, turn * 1.8, wheel);
-        }
-        plan.rect(154.0, 72.0, 9.0, 3.0, 0.0, black);
+        self.wagon(80.0, 154.0, body, red, wheel);
+        plan.rect(154.0, 73.0, 9.0, 3.0, 0.0, black);
 
         // Cab, boiler and smokebox.
         plan.rect(162.0, 40.0, 32.0, 37.0, 0.0, body);
@@ -462,12 +395,19 @@ mod tests {
         assert!(after(2.0).run > after(1.0).run && after(2.0).turn > after(1.0).turn);
     }
 
+    #[test]
+    fn a_hard_days_work_is_flat_out_but_never_without_coal() {
+        let at = |left: f32, burn: f32, grey: bool| going(&View { left, burn, at: 0, t: 0.0, worked: 1.0, grey, seed: 4 }).gust;
+        assert!(at(0.6, 0.4, false) > 0.4 && at(0.6, 0.7, false) > 0.99);
+        assert_eq!((at(0.0, 1.0, false), at(0.6, 1.0, true)), (0.0, 0.0));
+    }
+
     /// Easing to a stop or away from one must leave the country and the wheels where they are.
     #[test]
     fn starting_and_stopping_does_not_jump() {
         let at = |burn: f32| going(&View { left: 0.6, burn, at: 0, t: 36_000.0, worked: 9_000.0, grey: false, seed: 4 });
         let (standing, moving) = (at(0.079), at(0.081));
-        assert!(!standing.moving && moving.moving);
+        assert!(standing.gust == 0.0 && moving.gust > 0.0 && moving.gust < 0.01);
         assert_eq!((standing.run, standing.turn), (moving.run, moving.turn));
     }
 }

@@ -23,7 +23,7 @@ telemetry, no Electron.
 - **What it would have cost.** An estimate at public API rates, for Claude models. You can add rates for others.
 - **Monitors.** Small windows that stay on top. Drag two together and they join and move as one.
 - **For scripts and agents.** The same numbers as text, JSON, a status line, a blocking `wait`, or an MCP tool.
-- **Themes as text files.** Nine are built in, and edits reload while the app runs.
+- **Themes as text files.** Twenty-four are built in, and edits reload while the app runs.
 - **Updates when you say so.** A new version shows a button. On Windows, the installed app can download, check and install it for you.
 
 <table>
@@ -192,8 +192,8 @@ until six hours into a window before it says anything.
 **Drawing.** [egui](https://github.com/emilk/egui) on wgpu, with no web view. The harbour is drawn in code:
 the water level is what's left, the boat and the waves follow your last 20 minutes of tokens, and the sun
 and moon follow the clock. The other scenes keep the same rule: Campfire's log pile, Garden's rain barrel,
-Computer Desk's sticky notes and the coal behind the two trains show what's left, and the flames, bees,
-scrolling code, turning wheels and smoke follow the tokens.
+Computer Desk's sticky notes, the coal behind the two trains and the race car's fuel cells show what's left, and the flames, bees,
+scrolling code, turning wheels, smoke and wind follow the tokens.
 
 ## Themes
 
@@ -201,7 +201,18 @@ scrolling code, turning wheels and smoke follow the tokens.
 |---|---|---|---|
 | ![Night Watch](docs/img/card-night-watch.webp) | ![Campfire](docs/img/card-campfire.webp) | ![Two-Ink Press](docs/img/card-two-ink.webp) | ![Clear View](docs/img/card-clear-view.webp) |
 
-Tide Table, the one in the first picture, is also built in, along with Garden, Computer Desk, Branch Line and Hill Express.
+Tide Table is the one in the first picture. There are seven pictures and a plain look, and each comes in a light, a dark and a creative theme:
+
+| Picture | Light | Dark | Creative |
+|---|---|---|---|
+| Harbour | Tide Table | Night Watch | Two-Ink Press |
+| Campfire | Campfire Day | Campfire | Witchfire |
+| Hill Express | Hill Express | Hill Express Night | Candy Express |
+| Branch Line | Branch Line | Branch Line Night | Travel Poster |
+| Garden | Garden | Moonlit Garden | Wonder Garden |
+| Computer Desk | Desk by Day | Computer Desk | Phosphor |
+| Race Car | Race Day | Night Race | Neon Circuit |
+| Plain, no picture | Clear View | Clear View Dark | Blueprint |
 
 A theme is one TOML file with colours, type, gauges, chart style and scenery. It inherits from a base, so
 it only says what's different:

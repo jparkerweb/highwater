@@ -1,0 +1,53 @@
+# The branch line as an old railway poster: flat inks, a hot sky, square corners.
+base = "branch-line"
+name = "Travel Poster"
+about = "An old railway poster: teal hills, a hot sky and an orange engine."
+dark = false
+
+[colors]
+ground = "#f3e3c3"
+panel = "#fff8e8"
+raised = "#f9d9a8"
+line = "#1d4e57"
+ink = "#12363d"
+soft = "#2f5158"
+faint = "#4b676b"
+accent = "#b03c0c"
+on_accent = "#ffffff"
+plenty = "#0f6373"
+steady = "#4a6b16"
+tight = "#8c5600"
+critical = "#ab1f1f"
+stale = "#6d7266"
+session = "#863a6a"
+bars = "#f0b878"
+claude = "#b4552d"
+openai = "#1f7a5c"
+gemini = "#5b4fb0"
+devin = "#1f6f8a"
+
+[type]
+body = "National Park"
+bold = "National Park Bold"
+figures = "National Park Heavy"
+aside = "National Park"
+
+[shape]
+radius = 0.0
+border = 2.0
+chart = "flat"
+
+[scene]
+day_top = "#f5a64b"
+day_low = "#ffe7b0"
+dusk_top = "#c2543c"
+dusk_low = "#ffc06b"
+night_top = "#0f2f3a"
+night_low = "#2c7078"
+far = "#2f8f8c"
+near = "#14606a"
+fill = "#d9481c"
+deep = "#12303a"
+craft = "#fff3d6"
+trim = "#f2b234"
+glow = "#fff0a0"

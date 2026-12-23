@@ -1,6 +1,8 @@
 //! The living picture: what's left is how full it is, and how busy the agents are is how lively.
 //! It follows the time of day. Everything is worked out here; nothing is fetched.
 
+mod plan;
+mod race;
 mod train;
 
 use crate::model::{DAY, HOUR, local};
@@ -91,8 +93,8 @@ pub fn paint(p: &Painter, r: Rect, th: &Theme, v: &View) {
     }
     let clock = local(v.at);
     let hour = clock.hour() as f32 + clock.minute() as f32 / 60.0;
-    // Over a train the sun and moon keep to the left, clear of the cab and its smoke.
-    let train = matches!(th.shape.scene, SceneKind::Branch | SceneKind::Express);
+    // Over a train or the race car the sun and moon keep to the left, clear of the cab and its smoke.
+    let train = matches!(th.shape.scene, SceneKind::Branch | SceneKind::Express | SceneKind::Race);
     let aloft = |along: f32| if train { 0.03 + 0.22 * along } else { along };
     if high > -0.05 {
         let x = r.left() + aloft(((hour - 5.0) / 15.0).clamp(0.1, 0.78)) * r.width();
@@ -132,6 +134,7 @@ pub fn paint(p: &Painter, r: Rect, th: &Theme, v: &View) {
         SceneKind::Desk => desk(p, r, th, v, &dim, night),
         SceneKind::Branch => train::paint(p, r, th, v, &dim, night, train::Line::Branch),
         SceneKind::Express => train::paint(p, r, th, v, &dim, night, train::Line::Express),
+        SceneKind::Race => race::paint(p, r, th, v, &dim, night),
         SceneKind::None => {}
     }
 }
@@ -606,6 +609,11 @@ fn flame(p: &Painter, foot: Pos2, half: f32, tall: f32, t: f32, seed: f32, low: 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Every scene but None.
+    const DRAWN: [SceneKind; 7] =
+        [SceneKind::Harbour, SceneKind::Campfire, SceneKind::Garden, SceneKind::Desk, SceneKind::Branch, SceneKind::Express, SceneKind::Race];
+
     #[test]
     fn the_sky_knows_day_from_night() {
         let midnight = crate::model::day_start(crate::model::now());
@@ -648,7 +656,7 @@ mod tests {
         let shelf = crate::theme::Shelf::load();
         let noon = crate::model::day_start(crate::model::now()) + 12 * HOUR;
         let r = Rect::from_min_size(pos2(30.0, 40.0), vec2(320.0, 96.0));
-        for kind in [SceneKind::Harbour, SceneKind::Campfire, SceneKind::Garden, SceneKind::Desk, SceneKind::Branch, SceneKind::Express] {
+        for kind in DRAWN {
             let mut th = (*shelf.get("tide-table")).clone();
             th.shape.scene = kind;
             let at = |burn: f32| {
@@ -659,8 +667,8 @@ mod tests {
             assert_eq!(before.len(), after.len(), "{kind:?}");
             let far = before.iter().zip(&after).map(|(a, b)| a.distance(*b)).fold(0.0, f32::max);
             assert!(far < 1.0, "{kind:?} jumps {far} points");
-            // The trains' smoke keeps its puffs in place at any pace.
-            if matches!(kind, SceneKind::Branch | SceneKind::Express) {
+            // Smoke keeps its puffs in place at any pace.
+            if matches!(kind, SceneKind::Branch | SceneKind::Express | SceneKind::Race) {
                 let (before, after) = (at(0.374), at(0.376));
                 assert_eq!(before.len(), after.len(), "{kind:?}");
                 let far = before.iter().zip(&after).map(|(a, b)| a.distance(*b)).fold(0.0, f32::max);
@@ -674,7 +682,7 @@ mod tests {
         let shelf = crate::theme::Shelf::load();
         let noon = crate::model::day_start(crate::model::now()) + 12 * HOUR;
         let sizes = [vec2(214.0, 58.0), vec2(320.0, 96.0), vec2(620.0, 190.0), vec2(1400.0, 128.0), vec2(40.0, 12.0)];
-        for kind in [SceneKind::Harbour, SceneKind::Campfire, SceneKind::Garden, SceneKind::Desk, SceneKind::Branch, SceneKind::Express] {
+        for kind in DRAWN {
             for base in ["tide-table", "campfire"] {
                 let mut th = (*shelf.get(base)).clone();
                 th.shape.scene = kind;
@@ -708,13 +716,13 @@ mod tests {
                 let at = |left: f32, burn: f32| drawn(&th, r, &View { left, burn, at: noon, t: 3.7, worked: 3.7 * burn, grey: false, seed: 4 });
                 assert!(at(1.0, 0.3) != at(0.2, 0.3), "{kind:?} on {base} looks the same full and nearly empty");
                 assert!(at(0.6, 0.0) != at(0.6, 1.0), "{kind:?} on {base} looks the same idle and flat out");
-                // An empty tender stops the train.
-                if matches!(kind, SceneKind::Branch | SceneKind::Express) {
+                // No coal stops the train, and no fuel the car.
+                if matches!(kind, SceneKind::Branch | SceneKind::Express | SceneKind::Race) {
                     let empty = |t: f32, burn: f32| drawn(&th, r, &View { left: 0.0, burn, at: noon, t, worked: t * burn, grey: false, seed: 4 });
-                    assert!(empty(1.0, 0.0) == empty(9.0, 1.0), "{kind:?} on {base} runs on an empty tender");
+                    assert!(empty(1.0, 0.0) == empty(9.0, 1.0), "{kind:?} on {base} runs on nothing");
                 }
                 // Not live: the new scenes stand still, whatever the clock or the work.
-                if matches!(kind, SceneKind::Garden | SceneKind::Desk | SceneKind::Branch | SceneKind::Express) {
+                if matches!(kind, SceneKind::Garden | SceneKind::Desk | SceneKind::Branch | SceneKind::Express | SceneKind::Race) {
                     let still = |t: f32, burn: f32| drawn(&th, r, &View { left: 0.6, burn, at: noon, t, worked: t * burn, grey: true, seed: 4 });
                     assert!(still(1.0, 0.0) == still(9.0, 0.0), "{kind:?} on {base} moves while greyed");
                     assert!(still(1.0, 0.0) == still(1.0, 1.0), "{kind:?} on {base} follows the work while greyed");

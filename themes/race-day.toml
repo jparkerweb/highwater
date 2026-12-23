@@ -1,0 +1,57 @@
+# A day at the circuit. The car's fuel cells go as the allowance does; it runs with the work.
+base = "tide-table"
+name = "Race Day"
+about = "A red racer whose fuel cells run down as you go."
+dark = false
+
+[colors]
+ground = "#e6e8ea"
+panel = "#fdfdfd"
+raised = "#f4f1ea"
+line = "#8a9098"
+ink = "#15181d"
+soft = "#393f48"
+faint = "#565d68"
+accent = "#c01820"
+on_accent = "#ffffff"
+plenty = "#12609c"
+steady = "#22703a"
+tight = "#8a5a00"
+critical = "#a81822"
+stale = "#6b7078"
+session = "#7a3a98"
+bars = "#c2c8d0"
+claude = "#b4552d"
+openai = "#1f7a5c"
+gemini = "#5b4fb0"
+devin = "#1f6f8a"
+
+[type]
+body = "Archivo"
+bold = "Archivo Bold"
+figures = "Dela"
+aside = "Archivo Italic"
+size = 1.0
+
+[shape]
+radius = 6.0
+border = 0.0
+gauge = "cells"
+chart = "fade"
+marks = "letters"
+scene = "race"
+
+[scene]
+day_top = "#78b6e6"
+day_low = "#e8f3f8"
+dusk_top = "#5a5f98"
+dusk_low = "#f5b07c"
+night_top = "#10182c"
+night_low = "#304468"
+far = "#9fb4a8"
+near = "#6fae5a"
+fill = "#d8222a"
+deep = "#2a2d33"
+craft = "#ffffff"
+trim = "#1f4fa0"
+glow = "#ffd23c"

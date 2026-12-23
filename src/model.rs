@@ -46,6 +46,16 @@ impl Provider {
             Self::Devin => "Devin CLI",
         }
     }
+    /// What has to be installed for there to be any numbers: people often have only the desktop app.
+    pub fn needs(self) -> String {
+        let cli = match self {
+            Self::Claude => "Claude Code",
+            Self::Codex => "the Codex CLI",
+            Self::Gemini => "the Antigravity CLI (agy)",
+            Self::Devin => "the Devin CLI",
+        };
+        format!("To measure {} usage, {cli} must be installed and signed in. The desktop app alone isn't enough.", self.name())
+    }
     pub fn key(self) -> &'static str {
         match self {
             Self::Claude => "claude",

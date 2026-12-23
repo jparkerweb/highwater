@@ -1,0 +1,27 @@
+# Clear View on black, for dark rooms.
+base = "clear-view"
+name = "Clear View Dark"
+about = "Strong contrast on black, very legible type, no scenery."
+dark = true
+
+[colors]
+ground = "#000000"
+panel = "#0c0e11"
+raised = "#14171c"
+line = "#8a949e"
+ink = "#ffffff"
+soft = "#d8dee4"
+faint = "#b4bcc6"
+accent = "#7cb8ff"
+on_accent = "#00101f"
+plenty = "#7cb8ff"
+steady = "#7ae08a"
+tight = "#ffc84a"
+critical = "#ff8a80"
+stale = "#a0a8b0"
+session = "#e0a8ff"
+bars = "#56606a"
+claude = "#f0a07a"
+openai = "#7fd3b0"
+gemini = "#b9aef2"
+devin = "#8fcbdc"

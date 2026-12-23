@@ -1,0 +1,47 @@
+# An arcade racer: hot pink, cyan and a violet night.
+base = "race-day"
+name = "Neon Circuit"
+about = "An arcade racer in hot pink and cyan."
+dark = true
+
+[colors]
+ground = "#12062a"
+panel = "#1d0c40"
+raised = "#2a1258"
+line = "#7a2fd0"
+ink = "#fbe9ff"
+soft = "#d4b4f0"
+faint = "#b08fd4"
+accent = "#ff6fd0"
+on_accent = "#2a0020"
+plenty = "#5fe8ff"
+steady = "#6dffb8"
+tight = "#ffd24a"
+critical = "#ff7a8a"
+stale = "#9a88b8"
+session = "#c8a0ff"
+bars = "#5a2a9c"
+claude = "#f0a07a"
+openai = "#7fd3b0"
+gemini = "#b9aef2"
+devin = "#8fcbdc"
+
+[shape]
+radius = 0.0
+border = 1.0
+chart = "hatch"
+
+[scene]
+day_top = "#5a1fb0"
+day_low = "#ff8ac0"
+dusk_top = "#2a0f6a"
+dusk_low = "#ff5f9a"
+night_top = "#0c0424"
+night_low = "#6a1c8c"
+far = "#3a1a7c"
+near = "#4a1590"
+fill = "#ff2fa8"
+deep = "#140830"
+craft = "#8ff4ff"
+trim = "#22d8ff"
+glow = "#ffe14a"
