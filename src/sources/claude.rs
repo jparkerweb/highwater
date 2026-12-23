@@ -1,6 +1,6 @@
 //! Claude: what `/usage` shows inside Claude Code. The command is local and costs no tokens.
 
-use super::{command, find, phrases, talk};
+use super::{command, find, phrases, talk, title_case};
 use crate::model::*;
 use std::path::Path;
 use std::time::Duration;
@@ -30,9 +30,35 @@ pub fn read(home: Option<&Path>) -> Result<Reading, String> {
         ],
         45,
     )?;
-    let mut r = parse_stream(&out, now())?;
-    r.plan = run(&["auth", "status"], 15).ok().and_then(|t| plan(&t));
-    Ok(r)
+    let status = run(&["auth", "status"], 15).ok();
+    answer(&out, status.as_deref(), now())
+}
+
+/// `/usage` and the sign-in status, read together: a reading with its plan, or why there isn't one.
+fn answer(usage: &str, status: Option<&str>, at: i64) -> Result<Reading, String> {
+    match parse_stream(usage, at) {
+        Ok(r) => Ok(Reading { plan: status.and_then(plan), ..r }),
+        Err(why) => Err(status.and_then(no_subscription).unwrap_or(why)),
+    }
+}
+
+/// Why there's no allowance, when Claude Code isn't using a subscription sign-in. `/usage` can't
+/// say: it prints the same cost summary for an API key as with nobody signed in.
+/// Only the kind of sign-in is looked at; the rest is dropped at once.
+fn no_subscription(status: &str) -> Option<String> {
+    let v: serde_json::Value = serde_json::from_str(status.trim()).ok()?;
+    if v["loggedIn"].as_bool() == Some(false) {
+        return Some("Sign in to Claude Code for its allowance.".into());
+    }
+    let using = match v["authMethod"].as_str()? {
+        "api_key" if v["apiKeySource"] == "ANTHROPIC_API_KEY" => "an API key (ANTHROPIC_API_KEY)".into(),
+        "api_key" => "an API key".into(),
+        "api_key_helper" => "a key from its apiKeyHelper setting".into(),
+        "oauth_token" => "an access token".into(),
+        "third_party" => v["apiProvider"].as_str().map_or("an outside provider".into(), title_case),
+        _ => return None,
+    };
+    Some(format!("Claude Code is using {using} instead of a subscription, so there's no allowance to show."))
 }
 
 /// Only the plan name is taken from the sign-in status; the rest is dropped at once.
@@ -104,10 +130,10 @@ pub fn parse(text: &str, at: i64) -> Result<Reading, String> {
     }
     let low = text.to_lowercase();
     main.map(|main| Reading { at, main, session, caps, plan: None, credits: vec![] }).ok_or_else(|| {
-        if ["log in", "logged out", "not logged", "/login", "sign in"].iter().any(|w| low.contains(w)) {
+        // A subscription's answer ends in tips that can name anything, "/login-tests" included.
+        let subscribed = low.trim_start().starts_with("you are currently using your");
+        if !subscribed && ["log in", "logged out", "not logged", "/login", "sign in"].iter().any(|w| low.contains(w)) {
             "Sign in to Claude Code for its allowance.".into()
-        } else if low.contains("api") && low.contains("usage") {
-            "This sign-in has no weekly allowance (API or enterprise billing).".into()
         } else {
             "Claude Code answered without a weekly allowance.".into()
         }
@@ -183,6 +209,52 @@ mod tests {
         let no_result: String = ENTERPRISE.lines().filter(|l| !l.contains(r#""type":"result""#)).collect::<Vec<_>>().join("\n");
         assert_eq!(parse_stream(&no_result, at).unwrap().main.used, 42.25);
         assert!(parse_stream("", at).is_err());
+    }
+
+    /// `/usage` whenever Claude Code isn't on a subscription sign-in, even with nobody signed in.
+    const COST_ONLY: &str = concat!(
+        r#"{"type":"system","subtype":"init","apiKeySource":"none"}"#,
+        "\n",
+        r#"{"type":"result","subtype":"success","result":"Estimated cost:        $0.0000\nTotal duration (API):  0s\nTotal duration (wall): 0s\nTotal code changes:    0 lines added, 0 lines removed\nUsage:                 0 input, 0 output, 0 cache read, 0 cache write"}"#,
+        "\n"
+    );
+
+    #[test]
+    fn says_which_sign_in_has_no_allowance() {
+        let why = |status: &str| answer(COST_ONLY, Some(status), now()).unwrap_err();
+        assert_eq!(why(r#"{"loggedIn":false,"authMethod":"none","apiProvider":"firstParty"}"#), "Sign in to Claude Code for its allowance.");
+        let cases = [
+            (r#"{"loggedIn":true,"authMethod":"api_key","apiProvider":"firstParty","apiKeySource":"ANTHROPIC_API_KEY"}"#, "an API key (ANTHROPIC_API_KEY)"),
+            (r#"{"loggedIn":true,"authMethod":"api_key","apiProvider":"firstParty","apiKeySource":"something else"}"#, "an API key"),
+            (r#"{"loggedIn":true,"authMethod":"api_key_helper","apiProvider":"firstParty","apiKeySource":"apiKeyHelper"}"#, "a key from its apiKeyHelper setting"),
+            (r#"{"loggedIn":true,"authMethod":"oauth_token","apiProvider":"firstParty"}"#, "an access token"),
+            (r#"{"loggedIn":true,"authMethod":"third_party","apiProvider":"bedrock"}"#, "Bedrock"),
+            (r#"{"loggedIn":true,"authMethod":"third_party"}"#, "an outside provider"),
+        ];
+        for (status, using) in cases {
+            assert_eq!(why(status), format!("Claude Code is using {using} instead of a subscription, so there's no allowance to show."));
+        }
+    }
+
+    #[test]
+    fn blames_no_sign_in_it_cannot_see() {
+        let plain = "Claude Code answered without a weekly allowance.";
+        let subscription = r#"{"loggedIn":true,"authMethod":"claude.ai","subscriptionType":"enterprise","planTier":"other"}"#;
+        for status in [None, Some(""), Some("not json"), Some("{}"), Some(subscription)] {
+            assert_eq!(answer(COST_ONLY, status, now()).unwrap_err(), plain, "{status:?}");
+        }
+        // Tips can name anything, so words in them say nothing about the sign-in.
+        let tips = r#"{"type":"result","result":"You are currently using your subscription to power your Claude Code usage\n  90%  Make /api-docs use less\n  40%  Make /login-tests use less"}"#;
+        assert_eq!(answer(tips, Some(subscription), now()).unwrap_err(), plain);
+    }
+
+    #[test]
+    fn a_reading_keeps_its_plan() {
+        let week = r#"{"type":"result","result":"Current week (all models): 69% used · resets Dec 23, 4pm (x)"}"#;
+        let r = answer(week, Some(r#"{"loggedIn":true,"authMethod":"claude.ai","subscriptionType":"max","planTier":"max_5x"}"#), now()).unwrap();
+        assert_eq!((r.main.used, r.plan.as_deref()), (69.0, Some("MAX 5\u{d7}")));
+        // A reading always wins over what the sign-in status says.
+        assert_eq!(answer(week, Some(r#"{"loggedIn":false,"authMethod":"none"}"#), now()).unwrap().main.used, 69.0);
     }
 
     #[test]

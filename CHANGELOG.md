@@ -4,6 +4,12 @@ All notable changes to Highwater are listed here, newest first.
 
 <!-- Each entry starts `## vX.Y.Z (YYYY-MM-DD)`, with sections in the order Added, Changed, Fixed. The top entry becomes the GitHub release notes, and its version must match Cargo.toml and version.json. -->
 
+## v0.3.0 (2026-12-22)
+
+### Fixed
+
+- **Claude sign-ins without an allowance**: when Highwater can't show a Claude allowance, the card now says why: you're signed out, or Claude Code is using an API key, an access token or an outside provider such as Bedrock instead of a subscription. Before, it blamed "API or enterprise billing" for all of these.
+
 ## v0.2.0 (2026-12-22)
 
 ### Added
