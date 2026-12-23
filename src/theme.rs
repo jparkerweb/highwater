@@ -15,7 +15,8 @@ const BUILT_IN: &[(&str, &str)] = &[
     ("campfire", include_str!("../themes/campfire.toml")),
     ("garden", include_str!("../themes/garden.toml")),
     ("desk", include_str!("../themes/desk.toml")),
-    ("kitchen", include_str!("../themes/kitchen.toml")),
+    ("branch-line", include_str!("../themes/branch-line.toml")),
+    ("hill-express", include_str!("../themes/hill-express.toml")),
     ("two-ink", include_str!("../themes/two-ink.toml")),
     ("clear-view", include_str!("../themes/clear-view.toml")),
 ];
@@ -131,7 +132,8 @@ pub enum SceneKind {
     Campfire,
     Garden,
     Desk,
-    Kitchen,
+    Branch,
+    Express,
     None,
 }
 
@@ -496,6 +498,17 @@ mod tests {
                 assert!(r >= 4.5, "{}: {what} has contrast {r:.2}", t.name);
             }
         }
+    }
+
+    #[test]
+    fn the_trains_replace_the_kitchen() {
+        let s = Shelf::load();
+        for (id, scene) in [("branch-line", SceneKind::Branch), ("hill-express", SceneKind::Express)] {
+            let t = s.get(id);
+            assert_eq!((t.id.as_str(), t.shape.scene), (id, scene));
+        }
+        // Kitchen is gone, so a choice saved before it went falls back.
+        assert_eq!(s.get("kitchen").id, FALLBACK);
     }
 
     #[test]

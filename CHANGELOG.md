@@ -6,8 +6,13 @@ All notable changes to Highwater are listed here, newest first.
 
 ## v0.4.0 (2026-12-22)
 
+### Added
+
+- **Two train themes**: Branch Line (a green steam engine in rolling country) and Hill Express (a black express under snowy peaks). The coal in the tender is what's left, and the wheels, smoke and scenery move faster when your agents are busy. Pick them in Settings → Look and themes, or use `scene = "branch"` or `"express"` in your own.
+
 ### Changed
 
+- **The Kitchen theme is gone**, replaced by the trains. If you had picked it, Highwater goes back to Tide Table. A theme of your own that used `scene = "kitchen"` or `base = "kitchen"` needs a new one before it will load.
 - **Help for Claude Desktop users**: if you have Claude Desktop but not Claude Code, Highwater now lists your Claude account and tells you to install Claude Code and sign in to see your allowance. Before, it could leave Claude out, or only say that Claude Code wasn't installed.
 
 ### Fixed

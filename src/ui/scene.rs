@@ -1,6 +1,8 @@
 //! The living picture: what's left is how full it is, and how busy the agents are is how lively.
 //! It follows the time of day. Everything is worked out here; nothing is fetched.
 
+mod train;
+
 use crate::model::{DAY, HOUR, local};
 use crate::theme::{SceneKind, Theme, fade, mix};
 use chrono::{Datelike, Offset, Timelike};
@@ -89,12 +91,17 @@ pub fn paint(p: &Painter, r: Rect, th: &Theme, v: &View) {
     }
     let clock = local(v.at);
     let hour = clock.hour() as f32 + clock.minute() as f32 / 60.0;
+    // Over a train the sun and moon keep to the left, clear of the cab and its smoke.
+    let train = matches!(th.shape.scene, SceneKind::Branch | SceneKind::Express);
+    let aloft = |along: f32| if train { 0.03 + 0.22 * along } else { along };
     if high > -0.05 {
-        let x = r.left() + ((hour - 5.0) / 15.0).clamp(0.1, 0.78) * r.width();
-        let y = r.top() + h * (0.62 - 0.52 * high.clamp(0.0, 1.0));
+        let x = r.left() + aloft(((hour - 5.0) / 15.0).clamp(0.1, 0.78)) * r.width();
+        // The trains stand tall, so their sun rides higher.
+        let (low, rise) = if train { (0.3, 0.18) } else { (0.62, 0.52) };
+        let y = r.top() + h * (low - rise * high.clamp(0.0, 1.0));
         p.circle_filled(pos2(x, y), h * 0.085, wash(*s.glow));
     } else {
-        let x = r.left() + (((hour + 6.0) % 24.0) / 12.0).clamp(0.08, 0.78) * r.width();
+        let x = r.left() + aloft((((hour + 6.0) % 24.0) / 12.0).clamp(0.08, 0.78)) * r.width();
         let c = pos2(x, r.top() + h * 0.17);
         let radius = h * 0.075;
         // Tonight's real phase: lit from the edge to a line that crosses as the month goes by.
@@ -123,7 +130,8 @@ pub fn paint(p: &Painter, r: Rect, th: &Theme, v: &View) {
         SceneKind::Campfire => campfire(p, r, th, v, &dim),
         SceneKind::Garden => garden(p, r, th, v, &dim, night),
         SceneKind::Desk => desk(p, r, th, v, &dim, night),
-        SceneKind::Kitchen => kitchen(p, r, th, v, &dim, night),
+        SceneKind::Branch => train::paint(p, r, th, v, &dim, night, train::Line::Branch),
+        SceneKind::Express => train::paint(p, r, th, v, &dim, night, train::Line::Express),
         SceneKind::None => {}
     }
 }
@@ -575,131 +583,6 @@ fn desk(p: &Painter, r: Rect, th: &Theme, v: &View, dim: &dyn Fn(Color32) -> Col
     p.circle_filled(bulb + vec2(-shade * 0.2, shade * 0.4), shade * 0.3, if night > 0.2 { *s.glow } else { dim(*s.trim) });
 }
 
-fn kitchen(p: &Painter, r: Rect, th: &Theme, v: &View, dim: &dyn Fn(Color32) -> Color32, night: f32) {
-    let s = &th.scene;
-    let (w, h) = (r.width(), r.height());
-    let window = Rect::from_min_max(pos2(r.left() + w * 0.04, r.top() + h * 0.08), pos2(r.left() + w * 0.36, r.top() + h * 0.5));
-    wall(p, r, window, dim(*s.far), dim(*s.trim));
-    let top = r.bottom() - h * 0.28;
-
-    // The shelf of jars on the wall.
-    let shelf = Rect::from_min_max(pos2(r.left() + w * 0.62, r.top() + h * 0.3), pos2(r.right() - w * 0.04, r.top() + h * 0.33));
-    p.rect_filled(shelf, 0.0, dim(*s.trim));
-    let jar = (h * 0.1).min(w * 0.04);
-    let jars = [*s.fill, *s.deep, *s.glow];
-    let mut x = shelf.left() + jar * 0.5;
-    let mut i = 0;
-    while x + jar < shelf.right() {
-        let tall = jar * (1.0 + 0.4 * hash(i, 21));
-        let body = Rect::from_min_max(pos2(x, shelf.top() - tall), pos2(x + jar, shelf.top()));
-        p.rect_filled(body, jar * 0.2, dim(mix(*s.far, Color32::WHITE, 0.4)));
-        p.rect_filled(Rect::from_min_max(pos2(body.left(), body.top() + tall * 0.35), body.max), jar * 0.2, dim(jars[i as usize % 3]));
-        p.rect_filled(Rect::from_min_max(body.left_top() - vec2(0.0, tall * 0.12), body.right_top()), 0.0, dim(*s.craft));
-        x += jar * 1.6;
-        i += 1;
-    }
-
-    // The pendant lamp, lit after dark.
-    let lamp = pos2(r.left() + w * 0.48, r.top() + h * 0.2);
-    p.line_segment([pos2(lamp.x, r.top()), lamp], Stroke::new(1.0, dim(*s.near)));
-    let shade = h * 0.08;
-    if night > 0.2 {
-        let mut m = Mesh::default();
-        m.colored_vertex(lamp, fade(*s.glow, 0.35 * night));
-        m.colored_vertex(pos2(lamp.x - shade * 3.0, top), fade(*s.glow, 0.04));
-        m.colored_vertex(pos2(lamp.x + shade * 3.0, top), fade(*s.glow, 0.04));
-        m.add_triangle(0, 1, 2);
-        p.add(m);
-    }
-    p.add(Shape::convex_polygon(vec![lamp + vec2(-shade * 0.3, 0.0), lamp + vec2(shade * 0.3, 0.0), lamp + vec2(shade, shade * 0.7), lamp + vec2(-shade, shade * 0.7)], dim(*s.trim), Stroke::NONE));
-    p.circle_filled(lamp + vec2(0.0, shade * 0.75), shade * 0.25, if night > 0.2 { *s.glow } else { dim(*s.craft) });
-
-    // The counter.
-    p.rect_filled(Rect::from_min_max(pos2(r.left(), top), r.max), 0.0, dim(*s.trim));
-    p.rect_filled(Rect::from_min_max(pos2(r.left(), top), pos2(r.right(), top + h * 0.04)), 0.0, dim(mix(*s.trim, *s.craft, 0.5)));
-    for i in 1..6 {
-        let x = r.left() + w * i as f32 / 6.0;
-        p.line_segment([pos2(x, top + h * 0.06), pos2(x, r.bottom())], Stroke::new(1.0, dim(mix(*s.trim, *s.night_top, 0.3))));
-    }
-
-    // The sandwich: ten fillings when full, eaten from the top.
-    let sw = (h * 0.42).min(w * 0.16);
-    let board = Rect::from_min_size(pos2(r.left() + w * 0.08, top - h * 0.025), vec2(sw * 1.25, h * 0.025));
-    p.rect_filled(board, board.height() * 0.4, dim(mix(*s.trim, *s.craft, 0.25)));
-    let x0 = board.center().x - sw / 2.0;
-    let bread = dim(mix(*s.glow, *s.trim, 0.3));
-    let crust = dim(mix(*s.trim, *s.glow, 0.25));
-    let slice = h * 0.045;
-    let layer = h * 0.034;
-    let fillings = [*s.deep, *s.fill, *s.glow, mix(*s.fill, Color32::WHITE, 0.55)];
-    let mut y = board.top();
-    p.rect_filled(Rect::from_min_max(pos2(x0, y - slice), pos2(x0 + sw, y)), slice * 0.4, crust);
-    p.rect_filled(Rect::from_min_max(pos2(x0 + 1.0, y - slice), pos2(x0 + sw - 1.0, y - slice * 0.3)), slice * 0.3, bread);
-    y -= slice;
-    let left = v.left.clamp(0.0, 1.0) * 10.0;
-    for i in 0..left.ceil() as u32 {
-        let thick = layer * (left - i as f32).clamp(0.0, 1.0);
-        let c = dim(fillings[i as usize % fillings.len()]);
-        // Lettuce and ham hang over the edge a little; the rest sits inside.
-        let over = if i % 2 == 0 { sw * 0.05 } else { -sw * 0.02 };
-        p.rect_filled(Rect::from_min_max(pos2(x0 - over, y - thick), pos2(x0 + sw + over, y)), thick * 0.4, c);
-        y -= thick;
-    }
-    if left > 0.05 {
-        p.rect_filled(Rect::from_min_max(pos2(x0, y - slice * 1.3), pos2(x0 + sw, y)), slice * 0.7, crust);
-        p.rect_filled(Rect::from_min_max(pos2(x0 + sw * 0.08, y - slice * 1.1), pos2(x0 + sw * 0.92, y - slice * 0.2)), slice * 0.5, bread);
-        y -= slice * 1.3;
-        let pick = pos2(x0 + sw * 0.5, y);
-        p.line_segment([pick + vec2(0.0, slice), pick - vec2(0.0, h * 0.08)], Stroke::new((h * 0.01).max(1.0), dim(*s.craft)));
-        p.circle_filled(pick - vec2(0.0, h * 0.08), (h * 0.02).max(1.0), dim(*s.deep));
-    } else {
-        // Only crumbs left.
-        for i in 0..5 {
-            p.circle_filled(pos2(x0 + sw * (0.2 + 0.15 * i as f32), y - 1.0), (h * 0.008).max(0.6), crust);
-        }
-    }
-
-    // The stove and its pot: it bubbles and steams harder the busier the agents are.
-    let stove = Rect::from_min_max(pos2(r.left() + w * 0.52, top - h * 0.02), pos2(r.left() + w * 0.8, top + h * 0.02));
-    p.rect_filled(stove, 0.0, dim(*s.near));
-    let pw = (h * 0.42).min(w * 0.17);
-    let ph = h * 0.22;
-    let pot = Rect::from_min_size(pos2(stove.center().x - pw / 2.0, stove.top() - h * 0.03 - ph), vec2(pw, ph));
-    // The grate the pot sits on, over the burner.
-    let grate = Stroke::new((h * 0.012).max(1.0), dim(mix(*s.near, *s.craft, 0.3)));
-    p.line_segment([pos2(pot.left() - pw * 0.05, pot.bottom()), pos2(pot.right() + pw * 0.05, pot.bottom())], grate);
-    for x in [pot.left() + pw * 0.05, pot.right() - pw * 0.05] {
-        p.line_segment([pos2(x, pot.bottom()), pos2(x, stove.top())], grate);
-    }
-    if !v.grey {
-        let live = 0.3 + 0.7 * v.burn;
-        for i in 0..5 {
-            let at = pos2(pot.left() + pw * (0.15 + 0.175 * i as f32), stove.top());
-            let tall = h * 0.035 * live * (1.0 + 0.3 * (v.t * 6.0 + i as f32 * 1.3).sin());
-            flame(p, at, pw * 0.05, tall, 1.6 * v.t + v.worked, i as f32, *s.fill, *s.glow);
-        }
-    }
-    p.rect_filled(pot, pw * 0.08, dim(*s.craft));
-    p.rect_filled(Rect::from_min_max(pos2(pot.left(), pot.top() + ph * 0.18), pos2(pot.right(), pot.top() + ph * 0.26)), 0.0, dim(mix(*s.craft, *s.near, 0.25)));
-    for dx in [-1.0f32, 1.0] {
-        let side = if dx < 0.0 { pot.left() } else { pot.right() };
-        p.line_segment([pos2(side, pot.top() + ph * 0.3), pos2(side + dx * pw * 0.12, pot.top() + ph * 0.3)], Stroke::new((h * 0.02).max(1.0), dim(*s.near)));
-    }
-    let rattle = if v.grey || v.burn < 0.6 { 0.0 } else { (v.t * 18.0).sin() * h * 0.008 };
-    let lid = Rect::from_min_max(pos2(pot.left() - pw * 0.04, pot.top() - h * 0.025 + rattle), pos2(pot.right() + pw * 0.04, pot.top() + rattle));
-    p.rect_filled(lid, lid.height() * 0.5, dim(mix(*s.craft, *s.near, 0.15)));
-    p.circle_filled(lid.center_top(), (h * 0.015).max(0.8), dim(*s.near));
-    if !v.grey {
-        let boiled = 0.4 * v.t + 2.0 * v.worked;
-        for i in 0..(1.0 + 6.0 * v.burn).round() as u32 {
-            let age = (boiled + hash(i, 33)).fract();
-            let x = pot.left() + pw * (0.1 + 0.8 * hash(i, 34));
-            p.circle_stroke(pos2(x, lid.top() - age * h * 0.06), (h * 0.012).max(0.7) * (1.0 + age), Stroke::new(1.0, fade(mix(*s.day_low, Color32::WHITE, 0.6), 1.0 - age)));
-        }
-    }
-    steam(p, lid.center_top(), (lid.top() - r.top()) * 0.85, pw * 0.4, v, mix(*s.day_low, Color32::WHITE, 0.6));
-}
-
 #[allow(clippy::too_many_arguments)]
 fn flame(p: &Painter, foot: Pos2, half: f32, tall: f32, t: f32, seed: f32, low: Color32, tip: Color32) {
     let n = 14;
@@ -765,7 +648,7 @@ mod tests {
         let shelf = crate::theme::Shelf::load();
         let noon = crate::model::day_start(crate::model::now()) + 12 * HOUR;
         let r = Rect::from_min_size(pos2(30.0, 40.0), vec2(320.0, 96.0));
-        for kind in [SceneKind::Harbour, SceneKind::Campfire, SceneKind::Garden, SceneKind::Desk, SceneKind::Kitchen] {
+        for kind in [SceneKind::Harbour, SceneKind::Campfire, SceneKind::Garden, SceneKind::Desk, SceneKind::Branch, SceneKind::Express] {
             let mut th = (*shelf.get("tide-table")).clone();
             th.shape.scene = kind;
             let at = |burn: f32| {
@@ -776,6 +659,13 @@ mod tests {
             assert_eq!(before.len(), after.len(), "{kind:?}");
             let far = before.iter().zip(&after).map(|(a, b)| a.distance(*b)).fold(0.0, f32::max);
             assert!(far < 1.0, "{kind:?} jumps {far} points");
+            // The trains' smoke keeps its puffs in place at any pace.
+            if matches!(kind, SceneKind::Branch | SceneKind::Express) {
+                let (before, after) = (at(0.374), at(0.376));
+                assert_eq!(before.len(), after.len(), "{kind:?}");
+                let far = before.iter().zip(&after).map(|(a, b)| a.distance(*b)).fold(0.0, f32::max);
+                assert!(far < 1.0, "{kind:?} smoke jumps {far} points");
+            }
         }
     }
 
@@ -784,7 +674,7 @@ mod tests {
         let shelf = crate::theme::Shelf::load();
         let noon = crate::model::day_start(crate::model::now()) + 12 * HOUR;
         let sizes = [vec2(214.0, 58.0), vec2(320.0, 96.0), vec2(620.0, 190.0), vec2(1400.0, 128.0), vec2(40.0, 12.0)];
-        for kind in [SceneKind::Harbour, SceneKind::Campfire, SceneKind::Garden, SceneKind::Desk, SceneKind::Kitchen] {
+        for kind in [SceneKind::Harbour, SceneKind::Campfire, SceneKind::Garden, SceneKind::Desk, SceneKind::Branch, SceneKind::Express] {
             for base in ["tide-table", "campfire"] {
                 let mut th = (*shelf.get(base)).clone();
                 th.shape.scene = kind;
@@ -818,8 +708,13 @@ mod tests {
                 let at = |left: f32, burn: f32| drawn(&th, r, &View { left, burn, at: noon, t: 3.7, worked: 3.7 * burn, grey: false, seed: 4 });
                 assert!(at(1.0, 0.3) != at(0.2, 0.3), "{kind:?} on {base} looks the same full and nearly empty");
                 assert!(at(0.6, 0.0) != at(0.6, 1.0), "{kind:?} on {base} looks the same idle and flat out");
+                // An empty tender stops the train.
+                if matches!(kind, SceneKind::Branch | SceneKind::Express) {
+                    let empty = |t: f32, burn: f32| drawn(&th, r, &View { left: 0.0, burn, at: noon, t, worked: t * burn, grey: false, seed: 4 });
+                    assert!(empty(1.0, 0.0) == empty(9.0, 1.0), "{kind:?} on {base} runs on an empty tender");
+                }
                 // Not live: the new scenes stand still, whatever the clock or the work.
-                if matches!(kind, SceneKind::Garden | SceneKind::Desk | SceneKind::Kitchen) {
+                if matches!(kind, SceneKind::Garden | SceneKind::Desk | SceneKind::Branch | SceneKind::Express) {
                     let still = |t: f32, burn: f32| drawn(&th, r, &View { left: 0.6, burn, at: noon, t, worked: t * burn, grey: true, seed: 4 });
                     assert!(still(1.0, 0.0) == still(9.0, 0.0), "{kind:?} on {base} moves while greyed");
                     assert!(still(1.0, 0.0) == still(1.0, 1.0), "{kind:?} on {base} follows the work while greyed");

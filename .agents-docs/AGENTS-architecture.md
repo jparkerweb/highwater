@@ -26,8 +26,8 @@ provider tools + session logs --> worker (src/worker.rs) --> Snapshot --> egui a
 | `src/store.rs` | Data folder (`data_dir()`, honours `HIGHWATER_DATA`), JSON load/save, `Config` and settings types. A field missing from an old settings file takes its value from `Config::default()`; when existing people need a different value from new ones, give the field its own serde default, as `setup_done` does |
 | `src/alerts.rs` | Which alerts fire and when |
 | `src/prices.rs` | API-rate cost estimates; extra rates from `prices.toml` in the data folder |
-| `src/theme.rs`, `themes/` | Theme loading, `base =` inheritance, live reload; the eight built-in themes (scenes are drawn in `src/ui/scene.rs`). Every option is documented in `themes/README.md`: keep it in step when adding one |
-| `src/ui/` | Screens (`now`, `activity`, `details`, `weeks`, `settings`), `chart`, `scene` (the harbour, campfire, garden, desk and kitchen, drawn in code), `monitor` windows, `tray`, `share`, `setup` (choosing accounts at first start), `update` (the update window), `widgets` |
+| `src/theme.rs`, `themes/` | Theme loading, `base =` inheritance, live reload; the nine built-in themes (scenes are drawn in `src/ui/scene.rs`). Every option is documented in `themes/README.md`: keep it in step when adding one |
+| `src/ui/` | Screens (`now`, `activity`, `details`, `weeks`, `settings`), `chart`, `scene` (the harbour, campfire, garden, desk and the two trains in `scene/train.rs`, drawn in code), `monitor` windows, `tray`, `share`, `setup` (choosing accounts at first start), `update` (the update window), `widgets` |
 | `src/sample.rs` | The made-up data behind `--sample` |
 
 ## Pace and forecast rules

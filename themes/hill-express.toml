@@ -1,0 +1,57 @@
+# A hill express. The coal in the tender goes as the allowance does; the train runs with the work.
+base = "tide-table"
+name = "Hill Express"
+about = "A black express under snowy peaks, whose coal runs low as you go."
+dark = false
+
+[colors]
+ground = "#e4e8ef"
+panel = "#fbfcfe"
+raised = "#ecf0f6"
+line = "#848da0"
+ink = "#171c29"
+soft = "#353d50"
+faint = "#535c70"
+accent = "#a1342a"
+on_accent = "#ffffff"
+plenty = "#2d6a8a"
+steady = "#3f7a3a"
+tight = "#8a5a00"
+critical = "#b3261e"
+stale = "#696e79"
+session = "#7d3f8a"
+bars = "#bfc7d6"
+claude = "#b4552d"
+openai = "#1f7a5c"
+gemini = "#5b4fb0"
+devin = "#1f6f8a"
+
+[type]
+body = "Archivo"
+bold = "Archivo Bold"
+figures = "Dela"
+aside = "Archivo Italic"
+size = 1.0
+
+[shape]
+radius = 8.0
+border = 0.0
+gauge = "logs"
+chart = "fade"
+marks = "letters"
+scene = "express"
+
+[scene]
+day_top = "#7fa9d6"
+day_low = "#dde8f2"
+dusk_top = "#4b4a7d"
+dusk_low = "#e99b7c"
+night_top = "#0b1022"
+night_low = "#22304f"
+far = "#7c8ba6"
+near = "#4f6b5c"
+fill = "#3b445a"
+deep = "#12151c"
+craft = "#f6f8fb"
+trim = "#c2382b"
+glow = "#ffd96b"

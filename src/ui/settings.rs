@@ -145,7 +145,9 @@ fn look(ui: &mut Ui, app: &mut App) {
         app.set.night = false;
     }
     ui.add_space(8.0);
-    let current = if app.set.night { app.cfg.night_theme.clone() } else { app.cfg.day_theme.clone() };
+    // The theme in use: a saved one that has gone falls back, and its stand-in is the one marked.
+    let saved = if app.set.night { &app.cfg.night_theme } else { &app.cfg.day_theme };
+    let current = app.shelf.get(saved).id.clone();
     let list = app.shelf.all.clone();
     let gap = 10.0;
     let cols = ((ui.available_width() + gap) / 230.0).floor().max(1.0);
@@ -372,9 +374,10 @@ fn editor(ui: &mut Ui, app: &mut App, chosen: &Theme) {
         row(ui, "Scene");
         let scenes = [
             (SceneKind::Harbour, "Harbour"), (SceneKind::Campfire, "Campfire"), (SceneKind::Garden, "Garden"),
-            (SceneKind::Desk, "Desk"), (SceneKind::Kitchen, "Kitchen"), (SceneKind::None, "None"),
+            (SceneKind::Desk, "Desk"), (SceneKind::Branch, "Branch line"), (SceneKind::Express, "Express"),
+            (SceneKind::None, "None"),
         ];
-        // Two rows of three, so six choices still fit at the narrowest window.
+        // Rows of three, so every choice still fits at the narrowest window.
         ui.vertical(|ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
             for half in scenes.chunks(3) {
