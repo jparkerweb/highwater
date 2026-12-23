@@ -17,16 +17,20 @@ pub enum Page {
     Alerts,
     Agents,
     Privacy,
+    About,
 }
 
-const PAGES: [(Page, &str); 6] = [
+const PAGES: [(Page, &str); 7] = [
     (Page::Look, "Look and themes"),
     (Page::Accounts, "Accounts"),
     (Page::Readings, "Readings"),
     (Page::Alerts, "Alerts"),
     (Page::Agents, "Terminal and agents"),
     (Page::Privacy, "What stays private"),
+    (Page::About, "About"),
 ];
+
+const INDEPENDENT: &str = "Highwater is an independent app, not made by or connected to Anthropic, OpenAI, Google or Cognition. Their names belong to them.";
 
 pub struct State {
     pub page: Page,
@@ -123,6 +127,7 @@ fn page(ui: &mut Ui, app: &mut App, s: &Snapshot) {
         Page::Alerts => alerts(ui, app, s),
         Page::Agents => agents(ui, app),
         Page::Privacy => privacy(ui, app),
+        Page::About => about(ui, app),
     }
 }
 
@@ -536,9 +541,14 @@ fn accounts(ui: &mut Ui, app: &mut App, s: &Snapshot) {
     let how = if cfg!(windows) { format!("$env:{}=\"<folder>\"; {}", env.0, env.1) } else { format!("{}=<folder> {}", env.0, env.1) };
     copyable(ui, app, &how);
     ui.add_space(8.0);
-    if button(ui, &th, "Look for accounts again", false).clicked() {
-        app.find_accounts();
-    }
+    ui.horizontal_wrapped(|ui| {
+        if button(ui, &th, "Look for accounts again", false).clicked() {
+            app.find_accounts();
+        }
+        if !s.sample && !app.cfg.sample && button(ui, &th, "Choose accounts again", false).clicked() {
+            app.setup = Some(super::setup::Draft::new(true));
+        }
+    });
     if changed {
         app.save();
     }
@@ -580,7 +590,7 @@ fn readings(ui: &mut Ui, app: &mut App, s: &Snapshot) {
     }
     ui.add_space(6.0);
     changed |= switch(ui, &th, &mut app.cfg.check_outages, "Watch for outages", "Loads the public status pages of Claude and OpenAI. Nothing about you is sent.");
-    let about = format!("Asks GitHub once a day and tells you at the top of the window. You have version {}. Nothing about you is sent.", sources::updates::CURRENT);
+    let about = format!("Asks GitHub once a day and tells you at the top of the window. You have version {}. The new version is downloaded only when you choose Update now. Nothing about you is sent.", sources::updates::CURRENT);
     changed |= switch(ui, &th, &mut app.cfg.check_updates, "Look for new versions", &about);
     changed |= switch(ui, &th, &mut app.cfg.sample, "Show sample data", "Made-up accounts and activity, for looking around.");
     if button(ui, &th, "Read again now", false).clicked() {
@@ -709,7 +719,7 @@ fn privacy(ui: &mut Ui, app: &mut App) {
         "Never sends a prompt, uses a reset credit, or changes a sign-in.",
         "No analytics. Your numbers, folder names and account names stay on this computer.",
         "From the tools' records it keeps only times, token counts, folder names and model names, never what was said.",
-        "Highwater itself loads two things: the public status pages of Claude and OpenAI, and a small file on GitHub that names the latest version. You can turn off either.",
+        "Highwater itself loads two things: the public status pages of Claude and OpenAI, and a small file on GitHub that names the latest version. You can turn off either. The new version itself is downloaded only when you choose Update now, from Highwater's GitHub releases.",
     ] {
         ui.horizontal_top(|ui| {
             swatch(ui, *k.steady);
@@ -722,10 +732,51 @@ fn privacy(ui: &mut Ui, app: &mut App) {
         let _ = open::that_detached(data_dir());
     }
     ui.add_space(12.0);
-    para(
-        ui,
-        "Highwater is an independent app, not made by or connected to Anthropic, OpenAI, Google or Cognition. Their names belong to them.",
-        th.aside(13.5),
-        *k.soft,
-    );
+    para(ui, INDEPENDENT, th.aside(13.5), *k.soft);
+}
+
+fn about(ui: &mut Ui, app: &mut App) {
+    let th = app.th.clone();
+    let k = &th.colors;
+    ui.horizontal(|ui| {
+        let (r, _) = ui.allocate_exact_size(vec2(56.0, 56.0), Sense::hover());
+        super::logo(ui.painter(), r, &th);
+        ui.add_space(6.0);
+        ui.vertical(|ui| {
+            ui.spacing_mut().item_spacing.y = 2.0;
+            label(ui, "Highwater", th.bold(20.0), *k.ink);
+            label(ui, format!("Version {}", sources::updates::CURRENT), th.body(14.0), *k.soft);
+        });
+    });
+    ui.add_space(8.0);
+    para(ui, "Highwater shows what's left of your AI tool allowances and when each one comes back.", th.body(14.5), *k.ink);
+    sub(ui, &th, "How it works");
+    for line in [
+        "Asks the tools you're already signed in to.",
+        "Reads their session records for times and token counts.",
+        "Works out your pace and the day you would run out.",
+        "Everything stays on this computer.",
+    ] {
+        ui.horizontal_top(|ui| {
+            swatch(ui, *k.steady);
+            para(ui, line, th.body(14.5), *k.ink);
+        });
+        ui.add_space(3.0);
+    }
+    ui.add_space(12.0);
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing.x = 18.0;
+        for (name, url) in [
+            ("Website", "https://highwater.equilllabs.com/"),
+            ("GitHub", "https://github.com/jparkerweb/highwater"),
+            ("Report a problem or suggest a feature", "https://github.com/jparkerweb/highwater/issues"),
+            ("eQuill Labs", "https://www.equilllabs.com/"),
+        ] {
+            if link(ui, &th, name).clicked() {
+                let _ = open::that_detached(url);
+            }
+        }
+    });
+    ui.add_space(12.0);
+    para(ui, INDEPENDENT, th.aside(13.5), *k.soft);
 }

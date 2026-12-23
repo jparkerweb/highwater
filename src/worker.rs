@@ -261,7 +261,7 @@ impl Worker {
         }
         self.publish();
         self.save_history();
-        if !self.cfg.sample {
+        if alerting(&self.cfg) {
             let snap = self.snap.lock().unwrap().clone();
             alerts::consider(&self.cfg, &snap, &mut self.sent);
             self.publish();
@@ -302,6 +302,11 @@ impl Worker {
         }
         self.save_history();
     }
+}
+
+/// Whether alerts are sent: not on sample data, nor before setup is finished.
+fn alerting(cfg: &Config) -> bool {
+    !cfg.sample && cfg.setup_done
 }
 
 fn merge(into: &mut Vec<Point>, mut more: Vec<Point>) {
@@ -348,4 +353,17 @@ pub fn shelf(s: &Snapshot, at: i64) -> Shelf {
         })
         .collect();
     Shelf { at, accounts }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn alerts_wait_for_setup_and_real_data() {
+        for (done, sample, send) in [(false, false, false), (false, true, false), (true, false, true), (true, true, false)] {
+            let cfg = Config { setup_done: done, sample, ..Default::default() };
+            assert_eq!(alerting(&cfg), send, "setup_done {done}, sample {sample}");
+        }
+    }
 }

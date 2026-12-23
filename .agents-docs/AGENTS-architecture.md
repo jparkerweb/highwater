@@ -20,13 +20,14 @@ provider tools + session logs --> worker (src/worker.rs) --> Snapshot --> egui a
 | `src/sources/claude.rs`, `codex.rs`, `devin.rs`, `gemini.rs` | One allowance reader per provider (see the table in README "How it works") |
 | `src/sources/logs.rs` | Follows session records on disk; reads only bytes added since the last look and counts requests by id, because tools rewrite one request as its answer grows |
 | `src/sources/phrases.rs` | Parses the text the tools print for their usage |
-| `src/sources/outages.rs`, `updates.rs` | Status-page outage check and the daily new-version check (the only network calls) |
+| `src/sources/outages.rs`, `updates.rs` | Status-page outage check and the daily new-version check (the only network calls made without a click) |
+| `src/update.rs` | Updating an installed Windows copy after Update now: tells an installed copy from any other, downloads the installer and `SHA256SUMS.txt` from the GitHub release with `curl`, checks the file, starts the installer. Runs on its own thread; the window reads its `State` |
 | `src/worker.rs` | Background thread: polling schedule, history, alerts; `Shared` hands the UI an `Arc<Snapshot>` and takes `Cmd`s (`Refresh`, `Config`, `Erase`, `Quit`) |
-| `src/store.rs` | Data folder (`data_dir()`, honours `HIGHWATER_DATA`), JSON load/save, `Config` and settings types |
+| `src/store.rs` | Data folder (`data_dir()`, honours `HIGHWATER_DATA`), JSON load/save, `Config` and settings types. A field missing from an old settings file takes its value from `Config::default()`; when existing people need a different value from new ones, give the field its own serde default, as `setup_done` does |
 | `src/alerts.rs` | Which alerts fire and when |
 | `src/prices.rs` | API-rate cost estimates; extra rates from `prices.toml` in the data folder |
 | `src/theme.rs`, `themes/` | Theme loading, `base =` inheritance, live reload; the eight built-in themes (scenes are drawn in `src/ui/scene.rs`). Every option is documented in `themes/README.md`: keep it in step when adding one |
-| `src/ui/` | Screens (`now`, `activity`, `details`, `weeks`, `settings`), `chart`, `scene` (the harbour, campfire, garden, desk and kitchen, drawn in code), `monitor` windows, `tray`, `share`, `widgets` |
+| `src/ui/` | Screens (`now`, `activity`, `details`, `weeks`, `settings`), `chart`, `scene` (the harbour, campfire, garden, desk and kitchen, drawn in code), `monitor` windows, `tray`, `share`, `setup` (choosing accounts at first start), `update` (the update window), `widgets` |
 | `src/sample.rs` | The made-up data behind `--sample` |
 
 ## Pace and forecast rules

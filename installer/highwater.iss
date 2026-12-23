@@ -48,10 +48,6 @@ Source: "{#BinDir}\tide.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 Source: "assets\fonts\LICENSES.md"; DestDir: "{app}"; DestName: "FONT-LICENSES.md"; Flags: ignoreversion
 
-[InstallDelete]
-; Moved aside by an earlier update, and no longer running.
-Type: files; Name: "{app}\*.old"
-
 [UninstallDelete]
 Type: files; Name: "{app}\*.old"
 
@@ -61,11 +57,24 @@ Name: "{autodesktop}\Highwater"; Filename: "{app}\highwater.exe"; Tasks: desktop
 
 [Run]
 Filename: "{app}\highwater.exe"; Description: "Open Highwater"; Flags: nowait postinstall skipifsilent
+; An update started from inside Highwater shows no last page to tick, so it asks with /REOPEN=1.
+Filename: "{app}\highwater.exe"; Flags: nowait skipifnotsilent; Check: Reopening; BeforeInstall: PutBackBeforeOpening
 
 [Code]
 const
   EnvKey = 'Environment';
   RunKey = 'Software\Microsoft\Windows\CurrentVersion\Run';
+
+var
+  { Where each program moved aside was, and where it is now, in the same order. }
+  MovedFrom, MovedTo: TArrayOfString;
+  AskedToQuit, Finished: Boolean;
+
+{ True when Highwater started this setup and expects to be opened again. }
+function Reopening: Boolean;
+begin
+  Result := ExpandConstant('{param:REOPEN|0}') = '1';
+end;
 
 { The user's PATH without our folder. Everything else keeps its order and spelling. }
 function PathWithout(Path, Dir: String): String;
@@ -110,11 +119,12 @@ begin
 end;
 
 { A program that's still running can't be replaced, but it can be renamed. The new one goes in
-  its place, and the old file is deleted by the next update. }
+  its place, and the old file is deleted once setup is done, or by the next update if it's still
+  running then. Until setup is done it's the way back, so nothing may delete it earlier. }
 function MoveAside(Name: String): String;
 var
   Path, Old: String;
-  I: Integer;
+  I, Count: Integer;
 begin
   Result := '';
   Path := ExpandConstant('{app}\') + Name;
@@ -126,8 +136,59 @@ begin
     Old := Path + '.' + IntToStr(I) + '.old';
     I := I + 1;
   end;
-  if not RenameFile(Path, Old) then
+  if RenameFile(Path, Old) then
+  begin
+    Count := GetArrayLength(MovedFrom);
+    SetArrayLength(MovedFrom, Count + 1);
+    SetArrayLength(MovedTo, Count + 1);
+    MovedFrom[Count] := Path;
+    MovedTo[Count] := Old;
+  end
+  else
     Result := Name + ' is in use and can''t be replaced. Close it, then try again.';
+end;
+
+{ Undoes MoveAside, for a setup that didn't finish. }
+procedure PutBack;
+var
+  I: Integer;
+begin
+  for I := 0 to GetArrayLength(MovedFrom) - 1 do
+    if FileExists(MovedTo[I]) then
+    begin
+      { A new program that was only partly copied, or never used. }
+      DeleteFile(MovedFrom[I]);
+      if RenameFile(MovedTo[I], MovedFrom[I]) then
+        Log('Put back ' + MovedFrom[I])
+      else
+        Log('Could not put back ' + MovedFrom[I] + ' from ' + MovedTo[I]);
+    end;
+end;
+
+{ When a program can't be copied, setup offers to skip it and still finishes. That program has no
+  new file, so the old one goes back. False if one couldn't. }
+function PutBackSkipped: Boolean;
+var
+  I: Integer;
+begin
+  Result := True;
+  for I := 0 to GetArrayLength(MovedFrom) - 1 do
+    if FileExists(MovedTo[I]) and not FileExists(MovedFrom[I]) then
+    begin
+      if RenameFile(MovedTo[I], MovedFrom[I]) then
+        Log('Put back ' + MovedFrom[I])
+      else
+      begin
+        Log('Could not put back ' + MovedFrom[I] + ' from ' + MovedTo[I]);
+        Result := False;
+      end;
+    end;
+end;
+
+{ [Run] comes before ssPostInstall, so a program that was skipped has to be back by now. }
+procedure PutBackBeforeOpening;
+begin
+  PutBackSkipped;
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
@@ -136,14 +197,36 @@ var
 begin
   { Asks a running Highwater to save and quit, wherever it was started from. }
   ExtractTemporaryFile('highwater.exe');
-  Exec(ExpandConstant('{tmp}\highwater.exe'), '--quit', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  if Exec(ExpandConstant('{tmp}\highwater.exe'), '--quit', '', SW_HIDE, ewWaitUntilTerminated, Code) then
+    AskedToQuit := True;
   Result := MoveAside('highwater.exe');
   if Result = '' then Result := MoveAside('tide.exe');
 end;
 
 procedure CurStepChanged(Step: TSetupStep);
 begin
-  if Step = ssPostInstall then SetOnPath(WizardIsTaskSelected('path'));
+  if Step = ssPostInstall then
+  begin
+    Finished := True;
+    { Programs moved aside, now or by an earlier update. One that's still running stays. }
+    if PutBackSkipped then DelTree(ExpandConstant('{app}\*.old'), False, True, False);
+    SetOnPath(WizardIsTaskSelected('path'));
+  end;
+end;
+
+{ Runs however setup ends. }
+procedure DeinitializeSetup;
+var
+  App: String;
+  Code: Integer;
+begin
+  if Finished then Exit;
+  PutBack;
+  if not (AskedToQuit and Reopening) then Exit;
+  App := ExpandConstant('{app}\highwater.exe');
+  if not FileExists(App) then Exit;
+  Log('Opening the old ' + App);
+  Exec(App, '', '', SW_SHOWNORMAL, ewNoWait, Code);
 end;
 
 procedure CurUninstallStepChanged(Step: TUninstallStep);

@@ -21,8 +21,9 @@ Building needs a C compiler, because SQLite is compiled in through the default `
 ## Running the app for checks and screenshots
 
 - `HIGHWATER_DATA=<folder>` points settings, history and themes at a scratch folder. Use it for any run that saves something, so the real data folder (`%APPDATA%\Highwater`, `~/Library/Application Support/Highwater`, `~/.local/share/Highwater`) is never touched.
-- `--screenshot out.png` saves a picture of the window and exits. Combine with `--sample`, `--theme <id>`, `--tab now|activity|details|past|settings|monitors`, `--size 1120x850` and `--hour <0-23>` to choose what is in it. Without `--size` the window fits itself to the Now page (cards across, height to the page, inside the screen) until it is resized by hand; a set `--size` keeps it exactly that size. `--frames <n>` waits that many frames first.
+- `--screenshot out.png` saves a picture of the window and exits. Combine with `--sample`, `--setup` (the first-start setup screen, which never saves settings), `--update offer|downloading|unsized|checking|installing|failed|zip|macos|linux` (one view of the update window), `--theme <id>`, `--tab now|activity|details|past|settings|monitors`, `--size 1120x850` and `--hour <0-23>` to choose what is in it. Without `--size` the window fits itself to the Now page (cards across, height to the page, inside the screen) until it is resized by hand; a set `--size` keeps it exactly that size. `--frames <n>` waits that many frames first.
 - Save test pictures under `shots/`, which is gitignored: screenshots can show real usage and project names, so never commit them.
+- `HIGHWATER_UPDATE_FROM=<address>` makes a debug build load the installer and `SHA256SUMS.txt` from that folder address instead of GitHub (http is allowed), to try a wrong checksum or a failing installer. Release builds ignore it.
 - `highwater --quit` asks a running copy to quit (`src/quit.rs`).
 
 ## Other scripts (Git Bash)

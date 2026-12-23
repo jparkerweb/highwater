@@ -24,6 +24,7 @@ telemetry, no Electron.
 - **Monitors.** Small windows that stay on top. Drag two together and they join and move as one.
 - **For scripts and agents.** The same numbers as text, JSON, a status line, a blocking `wait`, or an MCP tool.
 - **Themes as text files.** Eight are built in, and edits reload while the app runs.
+- **Updates when you say so.** A new version shows a button. On Windows, the installed app can download, check and install it for you.
 
 <table>
   <tr>
@@ -66,13 +67,18 @@ You need Rust 1.92 or newer and a C compiler (SQLite is compiled in). That makes
 | `highwater` | The app: window, tray icon, monitors, alerts |
 | `tide` | The terminal companion |
 
-Highwater finds your tools by itself. Extra accounts in folders such as `~/.claude-work` or
-`~/.codex-personal` are picked up too, and you can add any other folder in Settings.
+Highwater finds your tools by itself, and the first time it opens you choose which accounts it watches.
+Extra accounts in folders such as `~/.claude-work` or `~/.codex-personal` are picked up too. To change your
+choice or add any other folder, open Settings, Accounts.
 
 **Updating.** Once a day the app asks GitHub whether a newer version is out, and shows a button at the top
-of the window that opens its page. On Windows, run the new installer: it closes Highwater and replaces it.
-Otherwise quit Highwater from its tray menu, then put the new `highwater` and `tide` over the old ones. Settings
-and history are kept in another folder, so they stay.
+of the window. If you used the Windows installer, click it and choose **Update now**: Highwater downloads the
+new version from its GitHub releases, checks it against the release's checksum, closes, and opens again. Nothing is
+downloaded before that. Any other copy shows the steps instead: quit Highwater from its tray menu, then put the new
+`highwater` and `tide` over the old ones. Settings and history are kept in another folder, so they stay.
+
+**Update now** arrived in version 0.3.0. From an older version, update by hand once: run the new `-setup.exe`, or
+replace the two programs.
 
 ## The `tide` command
 
@@ -190,6 +196,8 @@ code and boiling pot follow the tokens.
 |---|---|---|---|
 | ![Night Watch](docs/img/card-night-watch.webp) | ![Campfire](docs/img/card-campfire.webp) | ![Two-Ink Press](docs/img/card-two-ink.webp) | ![Clear View](docs/img/card-clear-view.webp) |
 
+Tide Table, the one in the first picture, is also built in, along with Garden, Computer Desk and Kitchen.
+
 A theme is one TOML file with colours, type, gauges, chart style and scenery. It inherits from a base, so
 it only says what's different:
 
@@ -213,7 +221,7 @@ from this", which writes the file and opens an editor with colour pickers. The f
 
 - Read-only. It never sends a prompt, spends a reset credit, or changes a sign-in.
 - From session records it keeps times, token counts, folder names and model names, never what was said.
-- Highwater itself loads two things from the internet: the public status pages of Claude and OpenAI, to spot outages, and a small file on GitHub, to see if a new version is out. Each has a switch. The tools it asks contact their own services, as they always do.
+- Highwater itself loads two things from the internet: the public status pages of Claude and OpenAI, to spot outages, and a small file on GitHub, to see if a new version is out. Each has a switch. The new version itself is downloaded only when you choose Update now, from Highwater's GitHub releases. The tools it asks contact their own services, as they always do.
 - Shared pictures and text name the provider, never the account or project. "Copy image" in Details is the exception: it copies exactly what's on screen.
 
 Everything is kept in one folder that you can open from Settings: `%APPDATA%\Highwater` on Windows,
@@ -232,12 +240,15 @@ cargo test --lib          # the tests
 | `src/sources/` | One reader per provider, plus the session records |
 | `src/worker.rs` | The background schedule and history |
 | `src/theme.rs`, `themes/` | Loading, inheritance and the built-in themes |
-| `src/ui/` | Screens, charts, scenery, monitors, tray |
+| `src/ui/` | Screens, first-start setup, charts, scenery, monitors, tray |
+| `src/update.rs` | Downloading, checking and starting an update |
 | `src/cli.rs` | `tide`, including the MCP server |
+| `installer/` | The Windows installer, built with Inno Setup |
 | `docs/` | The project's web page, plain HTML |
 
 Set `HIGHWATER_DATA` to a folder to keep test data apart from your own. `--screenshot out.png` saves a
-picture of the window and exits, and `--theme`, `--tab`, `--size` and `--hour` choose what's in it.
+picture of the window and exits, and `--theme`, `--tab`, `--size`, `--hour`, `--setup` and `--update` choose what's
+in it.
 
 **To add a provider,** write a function in `src/sources/` that returns a `Reading`, then add it to the
 `Provider` enum and let the compiler show you what's left. **To add a price,** put a `prices.toml` in the

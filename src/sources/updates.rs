@@ -29,7 +29,7 @@ fn newer(text: &str, current: &str) -> Result<Option<String>, ()> {
 }
 
 /// Only plain numbers count, so nothing else in the file can reach the screen or a link.
-fn parts(s: &str) -> Option<(u32, u32, u32)> {
+pub fn parts(s: &str) -> Option<(u32, u32, u32)> {
     let mut n = s.split('.').map(|p| p.parse().ok());
     let found = (n.next()??, n.next()??, n.next()??);
     n.next().is_none().then_some(found)

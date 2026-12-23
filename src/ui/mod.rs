@@ -8,8 +8,10 @@ pub mod monitor;
 pub mod now;
 pub mod scene;
 pub mod settings;
+pub mod setup;
 pub mod share;
 pub mod tray;
+pub mod update;
 pub mod weeks;
 pub mod widgets;
 
@@ -57,6 +59,10 @@ pub struct Start {
     pub wait: Option<u32>,
     /// A size was asked for, so the window never fits itself.
     pub fixed: bool,
+    /// Open on the setup screen, for pictures. Nothing is saved.
+    pub setup: bool,
+    /// Open one view of the update window, for pictures.
+    pub update: Option<String>,
 }
 
 /// The smallest window.
@@ -129,6 +135,18 @@ impl Fit {
     }
 }
 
+/// Add the found accounts not on the list yet and say how many. Those already there are left
+/// as they are, so one that was switched off stays off.
+fn add_new(have: &mut Vec<AccountCfg>, found: Vec<AccountCfg>) -> usize {
+    let before = have.len();
+    for a in found {
+        if !have.iter().any(|x| x.id == a.id) {
+            have.push(a);
+        }
+    }
+    have.len() - before
+}
+
 /// The shortest time between two pictures while something moves under the hand.
 pub const FRAME: Duration = Duration::from_millis(12);
 
@@ -161,7 +179,11 @@ pub struct App {
     pub act: activity::State,
     pub detail: details::State,
     pub set: settings::State,
+    /// The setup screen, while it takes the place of the page.
+    pub setup: Option<setup::Draft>,
     pub share: Option<share::Share>,
+    /// The update window, while it is open.
+    pub update: Option<update::Window>,
     moving: Option<Moving>,
     tray: Option<tray::Tray>,
     asks: tray::Asks,
@@ -185,13 +207,8 @@ impl App {
         if start.sample {
             cfg.sample = true;
         }
-        let found = sources::discover();
-        for a in found {
-            if !cfg.accounts.iter().any(|x| x.id == a.id) {
-                cfg.accounts.push(a);
-            }
-        }
-        if !start.sample {
+        add_new(&mut cfg.accounts, sources::discover());
+        if !start.sample && !start.setup {
             cfg.save();
         }
         let shelf = Shelf::load();
@@ -205,6 +222,10 @@ impl App {
         if start.screenshot.is_none() {
             let (asks, ctx) = (asks.clone(), cc.egui_ctx.clone());
             crate::quit::listen(move || tray::push(&asks, &ctx, tray::Ask::Quit));
+            // Only Windows downloads updates.
+            if cfg!(windows) {
+                std::thread::spawn(crate::update::sweep);
+            }
         }
         let tray = (cfg.tray && start.screenshot.is_none()).then(|| tray::Tray::new(&cc.egui_ctx, asks.clone())).flatten();
         let th = shelf.get(&cfg.day_theme);
@@ -220,7 +241,9 @@ impl App {
             act: Default::default(),
             detail: details::State::with(if start.flow { details::Body::Flow } else { details::Body::Table }),
             set: Default::default(),
+            setup: start.setup.then(|| setup::Draft::new(false)),
             share: start.share.then(|| share::Share::card("claude".into())),
+            update: start.update.as_deref().map(|view| update::Window::view(view, &cc.egui_ctx)),
             moving: None,
             hidden: start.quiet && tray.is_some(),
             tray,
@@ -243,8 +266,8 @@ impl App {
     }
 
     pub fn save(&mut self) {
-        // Started with sample data only for this once: keep that out of the settings.
-        if !self.start.sample {
+        // Started with sample data, or to picture setup, only for this once: keep that out of the settings.
+        if !self.start.sample && !self.start.setup {
             self.cfg.save();
         }
         self.shared.send(Cmd::Config(Box::new(self.cfg.clone())));
@@ -255,14 +278,7 @@ impl App {
     }
 
     pub fn find_accounts(&mut self) {
-        let before = self.cfg.accounts.len();
-        for a in sources::discover() {
-            match self.cfg.accounts.iter_mut().find(|x| x.id == a.id) {
-                Some(x) => x.forgotten_at = None,
-                None => self.cfg.accounts.push(a),
-            }
-        }
-        let n = self.cfg.accounts.len() - before;
+        let n = add_new(&mut self.cfg.accounts, sources::discover());
         self.say(match n {
             0 => "Nothing new found".to_owned(),
             1 => "Found one more account".into(),
@@ -359,7 +375,10 @@ impl App {
             left = text(&p, pos2(left, mid), Align2::LEFT_CENTER, "Highwater", th.bold(18.0), *k.ink).right();
         }
         left += 22.0;
-        for (tab, name) in [(Tab::Now, "Now"), (Tab::Activity, "Activity"), (Tab::Details, "Details"), (Tab::Weeks, "Past"), (Tab::Settings, "Settings")] {
+        // Setup is finished or cancelled before going anywhere else.
+        let setting_up = self.setup.is_some();
+        let tabs = [(Tab::Now, "Now"), (Tab::Activity, "Activity"), (Tab::Details, "Details"), (Tab::Weeks, "Past"), (Tab::Settings, "Settings")];
+        for (tab, name) in tabs.into_iter().filter(|_| !setting_up) {
             let on = self.tab == tab;
             let font = th.bold(14.5);
             let w = width(&p, name, font.clone()) + 22.0;
@@ -402,6 +421,7 @@ impl App {
         resp.on_hover_text(if busy { "Reading" } else { "Read again now" }).on_hover_cursor(CursorIcon::PointingHand);
         right -= 38.0;
         let words = match (&s.newer, narrow) {
+            _ if setting_up => None,
             _ if s.sample => Some(if narrow { "Sample" } else { "Sample data. Use my own" }.to_owned()),
             (Some(_), true) => Some("Update".into()),
             (Some(v), false) => Some(format!("Version {v} is out")),
@@ -421,7 +441,7 @@ impl App {
                         self.cfg.sample = false;
                         self.save();
                     } else if let Some(v) = &s.newer {
-                        let _ = open::that_detached(sources::updates::page(v));
+                        self.update = Some(update::Window::new(v.clone(), ui.ctx()));
                     }
                 }
                 resp.on_hover_cursor(CursorIcon::PointingHand);
@@ -466,7 +486,7 @@ impl App {
         if !self.fit.watch(size, held, Instant::now()) {
             return;
         }
-        if self.start.fixed || self.tab != Tab::Now || s.accounts.is_empty() || self.fit.page <= 0.0 {
+        if self.start.fixed || self.setup.is_some() || self.tab != Tab::Now || s.accounts.is_empty() || self.fit.page <= 0.0 {
             return;
         }
         let rows = now::rows(self.cfg.layout, s.accounts.len(), f32::INFINITY);
@@ -514,6 +534,7 @@ impl eframe::App for App {
                 }
             }
         }
+        self.tell_update(ctx);
         if self.hidden && !self.cfg.monitors.is_empty() {
             // The monitors are drawn from here, so keep going without the main window.
             ctx.send_viewport_cmd_to(ViewportId::ROOT, ViewportCommand::RequestPaintWhileHidden);
@@ -530,18 +551,26 @@ impl eframe::App for App {
                 ctx.send_viewport_cmd(ViewportCommand::CancelClose);
                 ctx.send_viewport_cmd(ViewportCommand::Visible(false));
                 self.hidden = true;
+                self.tell_update(&ctx);
                 if crate::store::load::<bool>("told.json").is_none() {
                     crate::store::save("told.json", &true);
                     crate::alerts::show("Highwater is still running", "Find it beside the clock. Quit from its menu, or change this in Settings.");
                 }
             }
         }
+        let sample = self.cfg.sample || self.start.sample;
+        if self.setup.is_none() && setup::due(self.cfg.setup_done, self.cfg.accounts.len(), sample, self.shot.is_some()) {
+            self.setup = Some(setup::Draft::new(false));
+        }
         let th = self.th.clone();
         let page = ui.max_rect();
         Panel::top("bar").exact_size(BAR).show_separator_line(false).frame(Frame::new().fill(*th.colors.raised)).show(ui, |ui| self.header(ui, &s));
         CentralPanel::default().frame(Frame::new().fill(*th.colors.ground)).show(ui, |ui| {
-            let out = ScrollArea::vertical().id_salt(self.tab as u8).auto_shrink([false, false]).show(ui, |ui| {
+            let setting_up = self.setup.is_some();
+            let salt = if setting_up { u8::MAX } else { self.tab as u8 };
+            let out = ScrollArea::vertical().id_salt(salt).auto_shrink([false, false]).show(ui, |ui| {
                 Frame::new().inner_margin(PAGE).show(ui, |ui| match self.tab {
+                    _ if setting_up => setup::show(ui, self, &s),
                     Tab::Now => now::show(ui, self, &s),
                     Tab::Activity => activity::show(ui, self, &s),
                     Tab::Details => details::show(ui, self, &s),
@@ -551,12 +580,13 @@ impl eframe::App for App {
                     Tab::Sheet => {}
                 });
             });
-            if self.tab == Tab::Now {
+            if self.tab == Tab::Now && !setting_up {
                 self.fit.page = out.content_size.y;
             }
         });
         self.fit_window(&ctx, &s);
         self.sharing(&ctx, &s, page);
+        self.updating(&ctx);
         if let Some((words, at)) = &self.toast {
             if at.elapsed() > Duration::from_millis(2600) {
                 self.toast = None;
@@ -588,6 +618,10 @@ impl eframe::App for App {
     }
 
     fn on_exit(&mut self) {
+        // First, so a download can't finish and start the installer while the rest is saved.
+        if let Some(w) = &self.update {
+            w.job.leave();
+        }
         self.shared.quit();
         crate::quit::done();
     }
@@ -637,6 +671,20 @@ fn spinner(p: &egui::Painter, c: Pos2, r: f32, turn: f32, ink: egui::Color32) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn account(id: &str, name: &str, forgotten_at: Option<i64>) -> AccountCfg {
+        AccountCfg { id: id.into(), provider: Provider::Claude, name: name.into(), short: String::new(), home: None, in_tray: true, forgotten_at }
+    }
+
+    #[test]
+    fn looking_again_adds_only_what_is_new() {
+        let mut have = vec![account("b", "Work", None), account("a", "Claude", Some(5))];
+        let found = vec![account("a", "Claude", None), account("b", "Claude", None), account("c", "OpenAI", None)];
+        assert_eq!(add_new(&mut have, found.clone()), 1);
+        // Order and names are the person's own, and a switched-off account stays off.
+        assert_eq!(have, [account("b", "Work", None), account("a", "Claude", Some(5)), account("c", "OpenAI", None)]);
+        assert_eq!(add_new(&mut have, found), 0);
+    }
 
     const START: egui::Vec2 = vec2(1120.0, 850.0);
 
