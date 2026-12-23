@@ -72,6 +72,25 @@ const BAR: f32 = 52.0;
 /// Room around every page.
 const PAGE: egui::Margin = egui::Margin { left: 18, right: 14, top: 10, bottom: 18 };
 
+/// The page's scroll bar sits in the margin on the right and takes no width of its own. If it did,
+/// a page could be too tall only without the bar, and the bar would come and go without end.
+fn page_scroll() -> egui::style::ScrollStyle {
+    let solid = egui::style::ScrollStyle::solid();
+    egui::style::ScrollStyle {
+        floating: true,
+        floating_allocated_width: 0.0,
+        // Always there at its full width, as a solid bar is.
+        floating_width: solid.bar_width,
+        dormant_background_opacity: 1.0,
+        active_background_opacity: 1.0,
+        interact_background_opacity: 1.0,
+        dormant_handle_opacity: 1.0,
+        active_handle_opacity: 1.0,
+        interact_handle_opacity: 1.0,
+        ..solid
+    }
+}
+
 /// How long after asking for a size the window may still be getting there.
 const SETTLE: Duration = Duration::from_millis(800);
 /// How long a new window may settle in by itself before anything has been asked of it.
@@ -477,6 +496,30 @@ impl App {
         });
     }
 
+    /// Everything under the bar along the top.
+    fn page(&mut self, ui: &mut Ui, s: &Snapshot) {
+        CentralPanel::default().frame(Frame::new().fill(*self.th.colors.ground)).show(ui, |ui| {
+            let setting_up = self.setup.is_some();
+            let salt = if setting_up { u8::MAX } else { self.tab as u8 };
+            ui.spacing_mut().scroll = page_scroll();
+            let out = ScrollArea::vertical().id_salt(salt).auto_shrink([false, false]).show(ui, |ui| {
+                Frame::new().inner_margin(PAGE).show(ui, |ui| match self.tab {
+                    _ if setting_up => setup::show(ui, self, s),
+                    Tab::Now => now::show(ui, self, s),
+                    Tab::Activity => activity::show(ui, self, s),
+                    Tab::Details => details::show(ui, self, s),
+                    Tab::Weeks => weeks::show(ui, self, s),
+                    Tab::Settings => settings::show(ui, self, s),
+                    Tab::Sheet if !s.accounts.is_empty() => monitor::sheet(ui, self, s),
+                    Tab::Sheet => {}
+                });
+            });
+            if self.tab == Tab::Now && !setting_up {
+                self.fit.page = out.content_size.y;
+            }
+        });
+    }
+
     /// Size the window to the Now page, and stop for good once it is sized by hand.
     fn fit_window(&mut self, ctx: &egui::Context, s: &Snapshot) {
         let (size, screen, held, small) = ctx.input(|i| {
@@ -567,25 +610,7 @@ impl eframe::App for App {
         let th = self.th.clone();
         let page = ui.max_rect();
         Panel::top("bar").exact_size(BAR).show_separator_line(false).frame(Frame::new().fill(*th.colors.raised)).show(ui, |ui| self.header(ui, &s));
-        CentralPanel::default().frame(Frame::new().fill(*th.colors.ground)).show(ui, |ui| {
-            let setting_up = self.setup.is_some();
-            let salt = if setting_up { u8::MAX } else { self.tab as u8 };
-            let out = ScrollArea::vertical().id_salt(salt).auto_shrink([false, false]).show(ui, |ui| {
-                Frame::new().inner_margin(PAGE).show(ui, |ui| match self.tab {
-                    _ if setting_up => setup::show(ui, self, &s),
-                    Tab::Now => now::show(ui, self, &s),
-                    Tab::Activity => activity::show(ui, self, &s),
-                    Tab::Details => details::show(ui, self, &s),
-                    Tab::Weeks => weeks::show(ui, self, &s),
-                    Tab::Settings => settings::show(ui, self, &s),
-                    Tab::Sheet if !s.accounts.is_empty() => monitor::sheet(ui, self, &s),
-                    Tab::Sheet => {}
-                });
-            });
-            if self.tab == Tab::Now && !setting_up {
-                self.fit.page = out.content_size.y;
-            }
-        });
+        self.page(ui, &s);
         self.fit_window(&ctx, &s);
         self.sharing(&ctx, &s, page);
         self.updating(&ctx);
@@ -686,6 +711,42 @@ mod tests {
         // Order and names are the person's own, and a switched-off account stays off.
         assert_eq!(have, [account("b", "Work", None), account("a", "Claude", Some(5)), account("c", "OpenAI", None)]);
         assert_eq!(add_new(&mut have, found), 0);
+    }
+
+    /// The page used to get narrower when its scroll bar came, which could make it short enough
+    /// not to need one: the bar went, the page grew, and the two swapped places without end.
+    #[test]
+    fn the_scroll_bar_never_moves_the_page() {
+        let ctx = egui::Context::default();
+        let cc = eframe::CreationContext::_new_kittest(ctx.clone());
+        let mut app = App::new(&cc, Start { sample: true, screenshot: Some("unused.png".into()), ..Default::default() });
+        app.setup = None;
+        app.tab = Tab::Now;
+        app.cfg.layout = crate::store::Layout::Automatic;
+        let s = crate::sample::snapshot(now());
+        let mut time = 0.0;
+        let mut draw = |app: &mut App, w: f32, h: f32| {
+            time += 0.05;
+            let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(w, h))), time: Some(time), ..Default::default() };
+            let mut out = ctx.run_ui(input, |ui| {
+                app.pick_theme(ui.ctx());
+                app.page(ui, &s);
+            });
+            out.textures_delta.clear();
+            app.fit.page
+        };
+        for w in (460..1300).step_by(6) {
+            let w = w as f32;
+            let mut tall = 0.0;
+            for _ in 0..4 {
+                tall = draw(&mut app, w, 5000.0);
+            }
+            // Just too short for the page, so the bar is needed.
+            for n in 0..16 {
+                let got = draw(&mut app, w, tall - 1.0);
+                assert!((got - tall).abs() < 0.5, "{w} wide, frame {n}: the page went from {tall} to {got} tall");
+            }
+        }
     }
 
     const START: egui::Vec2 = vec2(1120.0, 850.0);

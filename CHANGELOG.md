@@ -4,6 +4,12 @@ All notable changes to Highwater are listed here, newest first.
 
 <!-- Each entry starts `## vX.Y.Z (YYYY-MM-DD)`, with sections in the order Added, Changed, Fixed. The top entry becomes the GitHub release notes, and its version must match Cargo.toml and version.json. -->
 
+## v0.4.1 (2026-12-23)
+
+### Fixed
+
+- **The window shaking at some sizes**: at certain window sizes the page's scroll bar came and went many times a second, and everything on the page jumped from side to side with it. The scroll bar now sits in the page's margin, so nothing moves when it appears.
+
 ## v0.4.0 (2026-12-23)
 
 ### Added
