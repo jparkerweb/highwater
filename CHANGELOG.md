@@ -6,6 +6,17 @@ All notable changes to Highwater are listed here, newest first.
 
 ## v0.3.0 (2026-12-22)
 
+### Added
+
+- **Update from inside the app**: if you used the Windows installer, click the new-version button and choose Update now. Highwater downloads the new version from its GitHub releases, checks it against the release's checksum, closes, and opens again. Nothing is downloaded until you choose it. Any other copy shows the steps for updating by hand. This starts with the update after this one, so to get from 0.2.0 to 0.3.0, run the new installer yourself.
+- **Choose your accounts at the start**: the first time Highwater opens, it lists the accounts it found and you pick which ones it watches. No alerts are sent until you've finished. To choose again later, open Settings → Accounts.
+- **An About page**: Settings → About shows your version, how Highwater works, and links to the website, GitHub and the place to report a problem.
+
+### Changed
+
+- **Switched-off accounts stay off**: "Look for accounts again" now only adds new accounts, where before it also brought back ones you had removed. If every account is off, the Now page says so and lets you choose.
+- **A safer Windows installer**: if setup stops before it's finished, it puts the version you had back.
+
 ### Fixed
 
 - **Claude sign-ins without an allowance**: when Highwater can't show a Claude allowance, the card now says why: you're signed out, or Claude Code is using an API key, an access token or an outside provider such as Bedrock instead of a subscription. Before, it blamed "API or enterprise billing" for all of these.
