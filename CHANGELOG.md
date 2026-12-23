@@ -4,7 +4,7 @@ All notable changes to Highwater are listed here, newest first.
 
 <!-- Each entry starts `## vX.Y.Z (YYYY-MM-DD)`, with sections in the order Added, Changed, Fixed. The top entry becomes the GitHub release notes, and its version must match Cargo.toml and version.json. -->
 
-## v0.4.0 (2026-12-22)
+## v0.4.0 (2026-12-23)
 
 ### Added
 
