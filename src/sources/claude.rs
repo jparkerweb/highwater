@@ -29,7 +29,8 @@ pub fn read(home: Option<&Path>) -> Result<Reading, String> {
             "--verbose",
         ],
         45,
-    )?;
+    )
+    .map_err(|e| e.say(Provider::Claude.tool()))?;
     let status = run(&["auth", "status"], 15).ok();
     answer(&out, status.as_deref(), now())
 }
@@ -157,7 +158,7 @@ pub fn parse(text: &str, at: i64) -> Result<Reading, String> {
         if !subscribed && ["log in", "logged out", "not logged", "/login", "sign in"].iter().any(|w| low.contains(w)) {
             "Sign in to Claude Code for its allowance.".into()
         } else {
-            "Claude Code answered without a weekly allowance.".into()
+            "Claude Code answered without a weekly allowance. It will be tried again at the next check.".into()
         }
     })
 }
@@ -266,7 +267,7 @@ mod tests {
 
     #[test]
     fn blames_no_sign_in_it_cannot_see() {
-        let plain = "Claude Code answered without a weekly allowance.";
+        let plain = "Claude Code answered without a weekly allowance. It will be tried again at the next check.";
         let subscription = r#"{"loggedIn":true,"authMethod":"claude.ai","subscriptionType":"enterprise","planTier":"other"}"#;
         for status in [None, Some(""), Some("not json"), Some("{}"), Some(subscription)] {
             assert_eq!(answer(COST_ONLY, status, now()).unwrap_err(), plain, "{status:?}");

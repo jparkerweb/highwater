@@ -27,12 +27,19 @@ pub fn read() -> Result<Reading, String> {
         .filter(|e| e.file_name().to_string_lossy().starts_with("user_status."))
         .max_by_key(|e| e.metadata().and_then(|m| m.modified()).ok())
         .ok_or("Run Devin once on this computer so it records its plan.")?;
-    let bytes = std::fs::read(newest.path()).map_err(|_| "Devin's plan record couldn't be opened.")?;
-    let v: serde_json::Value =
-        serde_json::from_slice(&bytes).map_err(|_| "Devin's plan record is in a form Highwater doesn't know.")?;
+    let bytes = std::fs::read(newest.path()).map_err(|_| UNOPENED)?;
+    record(&bytes)
+}
+
+pub(crate) const UNOPENED: &str = "Devin's plan record couldn't be opened. It will be tried again at the next check.";
+pub(crate) const UNKNOWN: &str = "Devin's plan record is in a form Highwater doesn't know. Updating Highwater may help.";
+pub(crate) const NO_ALLOWANCE: &str = "This Devin plan doesn't report an allowance. Forget it under Settings, Accounts if you don't need it.";
+
+pub(crate) fn record(bytes: &[u8]) -> Result<Reading, String> {
+    let v: serde_json::Value = serde_json::from_slice(bytes).map_err(|_| UNKNOWN)?;
     let at = v["fetched_at_secs"].as_i64().unwrap_or(0);
     let payload = base64(v["payload"].as_str().unwrap_or(""));
-    parse(&payload, at).ok_or_else(|| "This Devin plan doesn't report an allowance.".into())
+    parse(&payload, at).ok_or_else(|| NO_ALLOWANCE.into())
 }
 
 /// The plan record is a protocol-buffer message; only the plan part (field 13) is looked at.
@@ -152,6 +159,11 @@ fn base64(s: &str) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_unknown_record_form_is_told_so() { assert_eq!(record(b"not json").unwrap_err(), UNKNOWN); }
+    #[test]
+    fn an_empty_payload_has_no_allowance() { assert_eq!(record(br#"{"fetched_at_secs":5,"payload":""}"#).unwrap_err(), NO_ALLOWANCE); }
 
     fn msg(f: u32, b: &[u8]) -> Vec<u8> {
         let mut v = num((f << 3 | 2) as u64);

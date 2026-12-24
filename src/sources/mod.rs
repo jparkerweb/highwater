@@ -121,21 +121,43 @@ pub fn command(path: &Path) -> Command {
     c
 }
 
+/// Why a tool could not be run: it would not start (with the system's reason), or it stayed silent (seconds waited).
+#[derive(Debug, Clone, PartialEq)]
+pub enum Failed {
+    Start(String),
+    Slow(u64),
+}
+
+impl Failed {
+    /// The sentence a card shows, naming the tool.
+    pub fn say(&self, tool: &str) -> String {
+        match self {
+            Failed::Start(why) => format!("Highwater couldn't start {tool} ({}). Check that it opens in a terminal.", cut(why, 60)),
+            Failed::Slow(n) => format!("{tool} didn't answer within {n} seconds. It will be tried again at the next check."),
+        }
+    }
+}
+
+fn cut(s: &str, n: usize) -> String {
+    let s = s.trim();
+    if s.chars().count() <= n { s.to_owned() } else { s.chars().take(n).collect::<String>().trim_end().to_owned() + "…" }
+}
+
 /// Run a command and collect what it prints, giving up after `limit`.
 /// `say` goes to its input; `enough` can end it early.
-pub fn talk(mut c: Command, say: &str, limit: Duration, enough: impl Fn(&str) -> bool) -> Result<String, String> {
+pub fn talk(mut c: Command, say: &str, limit: Duration, enough: impl Fn(&str) -> bool) -> Result<String, Failed> {
     let mut child = c
         .stdin(if say.is_empty() { Stdio::null() } else { Stdio::piped() })
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
         .spawn()
-        .map_err(|e| format!("Couldn't start it ({e})."))?;
+        .map_err(|e| Failed::Start(e.to_string()))?;
     let mut input = child.stdin.take();
     if let Some(i) = input.as_mut() {
         let _ = i.write_all(say.as_bytes());
         let _ = i.flush();
     }
-    let out = child.stdout.take().ok_or("No output.")?;
+    let out = child.stdout.take().ok_or_else(|| Failed::Start("no output pipe".into()))?;
     let (tx, rx) = mpsc::channel();
     std::thread::spawn(move || {
         for line in BufReader::new(out).lines().map_while(Result::ok) {
@@ -174,5 +196,51 @@ pub fn talk(mut c: Command, say: &str, limit: Duration, enough: impl Fn(&str) ->
     }
     let _ = child.kill();
     let _ = child.wait();
-    if timed_out && text.is_empty() { Err("It took too long to answer.".into()) } else { Ok(text) }
+    if timed_out && text.is_empty() { Err(Failed::Slow(limit.as_secs())) } else { Ok(text) }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_start_failure_names_the_tool_and_a_step() { assert_eq!(Failed::Start("access denied".into()).say("Codex"), "Highwater couldn't start Codex (access denied). Check that it opens in a terminal."); }
+    #[test]
+    fn a_missing_pipe_is_a_start_failure() { assert_eq!(Failed::Start("no output pipe".into()).say("Claude Code"), "Highwater couldn't start Claude Code (no output pipe). Check that it opens in a terminal."); }
+    #[test]
+    fn a_slow_tool_is_tried_again() { assert_eq!(Failed::Slow(45).say("Antigravity"), "Antigravity didn't answer within 45 seconds. It will be tried again at the next check."); }
+    #[test]
+    fn a_long_reason_is_cut() { assert!(Failed::Start("x".repeat(80)).say("Codex").contains(&format!("({}…)", "x".repeat(60)))); }
+    #[test]
+    fn a_reason_of_sixty_is_left_whole() { assert_eq!(cut(&"y".repeat(60), 60), "y".repeat(60)); }
+    #[test]
+    fn a_multibyte_reason_does_not_panic() { assert_eq!(cut(&"é".repeat(61), 60), "é".repeat(60) + "…"); }
+
+    #[test]
+    fn every_reworded_message_names_its_tool_and_gives_a_step() {
+        let reason = "The system cannot find the file specified. (os error 2) and more words to pass sixty".to_string();
+        let g = Provider::Gemini.tool();
+        let codex_other = r#"{"id":2,"error":{"message":"rate limit service down"}}"#;
+        let devin_empty = br#"{"fetched_at_secs":5,"payload":""}"#;
+        let all: Vec<(&str, String)> = vec![
+            (g, Failed::Start(reason).say(g)),
+            (g, Failed::Slow(45).say(g)),
+            (Provider::Claude.tool(), claude::parse("", 0).unwrap_err()),
+            (Provider::Codex.tool(), codex::answer("", 0).unwrap_err()),
+            (Provider::Codex.tool(), codex::answer(codex_other, 0).unwrap_err()),
+            (g, gemini::parse("", 0).unwrap_err()),
+            (g, gemini::parse("x", 0).unwrap_err()),
+            ("Devin", devin::UNOPENED.to_string()),
+            ("Devin", devin::record(b"x").unwrap_err()),
+            ("Devin", devin::record(devin_empty).unwrap_err()),
+        ];
+        assert_eq!(all.len(), 10);
+        for (tool, m) in &all {
+            assert!(m.contains(tool), "{m}");
+            assert!(m.chars().count() <= 140, "{m}");
+            assert!(!m.contains('\u{2014}'), "{m}");
+            let bare = match (m.find('('), m.rfind(')')) { (Some(a), Some(b)) if a < b => format!("{}{}", &m[..a], &m[b + 1..]), _ => m.clone() };
+            assert!(bare.ends_with('.') && bare.matches(". ").count() == 1, "{m}");
+        }
+    }
 }

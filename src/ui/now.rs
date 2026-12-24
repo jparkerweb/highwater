@@ -474,6 +474,26 @@ pub fn seed(id: &str) -> u32 {
     id.bytes().fold(7u32, |h, b| h.wrapping_mul(31).wrapping_add(b as u32)) % 97
 }
 
+/// The problem a row prints in place of its usual line, if any.
+fn row_problem(a: &Account) -> Option<&str> {
+    match &a.reading {
+        None => a.problem.as_deref(),
+        Some(_) if !a.live && a.outage.is_none() => a.problem.as_deref(),
+        Some(_) => None,
+    }
+}
+
+/// The hover of a row: the whole problem, then the install note for an account never read.
+fn row_note(a: &Account, reading_now: bool) -> Option<String> {
+    match row_problem(a) {
+        Some(p) if a.reading.is_none() && !p.contains("installed") => Some(format!("{p}
+
+{}", a.cfg.provider.needs())),
+        Some(p) => Some(p.to_string()),
+        None => (a.reading.is_none() && !reading_now).then(|| a.cfg.provider.needs().to_string()),
+    }
+}
+
 fn list(ui: &mut Ui, app: &mut App, s: &Snapshot, at: i64) {
     let th = app.th.clone();
     let k = &th.colors;
@@ -520,21 +540,21 @@ fn list(ui: &mut Ui, app: &mut App, s: &Snapshot, at: i64) {
                 }
                 if let Some(o) = &a.outage {
                     t = format!("Trouble reported: {o}");
-                } else if !a.live {
-                    t = a.problem.clone().unwrap_or(t);
+                } else if let Some(p) = row_problem(a) {
+                    t = p.to_string();
                 }
                 t
             }
-            None => a.problem.clone().unwrap_or(WAITING.into()),
+            None => row_problem(a).map_or(WAITING.into(), str::to_string),
         };
         text(p, pos2(x, mid + 10.0), Align2::LEFT_CENTER, fit(p, &line, &th.body(13.0), edge - x), th.body(13.0), *k.soft);
         if resp.clicked() {
             app.open_details(&a.cfg.id);
         }
         let resp = resp.on_hover_cursor(CursorIcon::PointingHand);
-        // A row has no space for the note a blank card carries.
-        if a.reading.is_none() && !s.reading {
-            resp.on_hover_text(a.cfg.provider.needs());
+        // A row has no space for the whole problem or the note a blank card carries.
+        if let Some(n) = row_note(a, s.reading) {
+            resp.on_hover_text(n);
         }
     }
 }
@@ -666,6 +686,36 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn row(reading: bool, live: bool, problem: Option<&str>, outage: Option<&str>) -> Account {
+        let mut a = crate::sample::snapshot(now()).accounts[0].clone();
+        if !reading {
+            a.reading = None;
+        }
+        a.live = live;
+        a.problem = problem.map(str::to_string);
+        a.outage = outage.map(str::to_string);
+        a
+    }
+
+    #[test]
+    fn a_row_hovers_its_whole_problem() {
+        let needs = row(false, false, None, None).cfg.provider.needs();
+        let p = "Codex could not be read. Sign in again.";
+        assert_eq!(row_note(&row(false, false, Some(p), None), false), Some(format!("{p}
+
+{needs}")));
+        assert_eq!(row_note(&row(false, false, Some(p), None), true), Some(format!("{p}
+
+{needs}")));
+        let i = "Codex isn't installed on this computer.";
+        assert_eq!(row_note(&row(false, false, Some(i), None), false), Some(i.to_string()));
+        assert_eq!(row_note(&row(false, false, None, None), false), Some(needs.to_string()));
+        assert_eq!(row_note(&row(false, false, None, None), true), None);
+        assert_eq!(row_note(&row(true, false, Some(p), None), false), Some(p.to_string()));
+        assert_eq!(row_note(&row(true, false, Some(p), Some("down")), false), None);
+        assert_eq!(row_note(&row(true, true, Some(p), None), false), None);
+    }
 
     fn fit(n: usize, rows: bool, content: f32, screen: Option<egui::Vec2>) -> egui::Vec2 {
         window_for(n, rows, vec2(1120.0, 850.0), content, screen)

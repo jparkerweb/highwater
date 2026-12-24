@@ -23,21 +23,24 @@ pub fn read(home: Option<&Path>) -> Result<Reading, String> {
     }
     c.arg("app-server");
     let is_answer = |l: &str| serde_json::from_str::<Value>(l).is_ok_and(|v| v["id"] == 2);
-    let text = talk(c, HELLO, Duration::from_secs(30), is_answer)?;
+    let text = talk(c, HELLO, Duration::from_secs(30), is_answer).map_err(|e| e.say(Provider::Codex.tool()))?;
+    answer(&text, now())
+}
+
+pub(crate) const NO_ANSWER: &str = "Codex started but didn't send its limits. Check that it opens in a terminal and is signed in.";
+pub(crate) const NO_ALLOWANCE: &str = "Codex didn't answer with an allowance for this account. It will be tried again at the next check.";
+
+pub(crate) fn answer(text: &str, at: i64) -> Result<Reading, String> {
     let answer = text
         .lines()
         .filter_map(|l| serde_json::from_str::<Value>(l).ok())
         .find(|v| v["id"] == 2)
-        .ok_or("Codex didn't answer with its limits.")?;
+        .ok_or(NO_ANSWER)?;
     if let Some(e) = answer["error"]["message"].as_str() {
         let e = e.to_lowercase();
-        return Err(if e.contains("auth") || e.contains("log") {
-            "Sign in to Codex with ChatGPT for its allowance.".into()
-        } else {
-            "Codex has no allowance to show for this account.".into()
-        });
+        return Err(if e.contains("auth") || e.contains("log") { "Sign in to Codex with ChatGPT for its allowance.".into() } else { NO_ALLOWANCE.into() });
     }
-    parse(&answer["result"], now())
+    parse(&answer["result"], at)
 }
 
 fn window(v: &Value, at: i64) -> Option<Limit> {
@@ -57,7 +60,7 @@ pub fn limits(v: &Value, at: i64) -> Option<(Limit, Option<Limit>)> {
 
 pub fn parse(result: &Value, at: i64) -> Result<Reading, String> {
     let v = &result["rateLimits"];
-    let (main, session) = limits(v, at).ok_or("Codex has no allowance to show for this account.")?;
+    let (main, session) = limits(v, at).ok_or(NO_ALLOWANCE)?;
     let credits = result["rateLimitResetCredits"]["credits"]
         .as_array()
         .into_iter()
@@ -74,6 +77,19 @@ pub fn parse(result: &Value, at: i64) -> Result<Reading, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn no_answer_line_is_told_so() {
+        assert_eq!(answer("", 0).unwrap_err(), NO_ANSWER);
+    }
+    #[test]
+    fn a_sign_in_error_asks_to_sign_in() {
+        assert_eq!(answer(r#"{"id":2,"error":{"message":"Not logged in"}}"#, 0).unwrap_err(), "Sign in to Codex with ChatGPT for its allowance.");
+    }
+    #[test]
+    fn another_error_or_no_window_has_no_allowance() {
+        assert_eq!(answer(r#"{"id":2,"error":{"message":"rate limit service down"}}"#, 0).unwrap_err(), NO_ALLOWANCE);
+        assert_eq!(answer(r#"{"id":2,"result":{"rateLimits":{}}}"#, 0).unwrap_err(), NO_ALLOWANCE);
+    }
     #[test]
     fn longer_window_is_the_allowance() {
         let v = serde_json::json!({"rateLimits": {
