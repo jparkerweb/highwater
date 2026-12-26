@@ -4,6 +4,13 @@ All notable changes to Highwater are listed here, newest first.
 
 <!-- Each entry starts `## vX.Y.Z (YYYY-MM-DD)`, with sections in the order Added, Changed, Fixed. The top entry becomes the GitHub release notes, and its version must match Cargo.toml and version.json. -->
 
+## v0.4.2 (2026-12-25)
+
+### Changed
+
+- **Clearer messages when a tool can't be read**: the card now names the tool, says what went wrong as far as Highwater can tell (it wouldn't start, it didn't answer in time, or it answered without an allowance), and gives a next step, such as checking that the tool opens in a terminal and is signed in, or that it will be tried again at the next check.
+- **The whole message on hover**: on the Now page, hovering a row with a problem shows the full message, even when the row has to cut it short.
+
 ## v0.4.1 (2026-12-23)
 
 ### Fixed
